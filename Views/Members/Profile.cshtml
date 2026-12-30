@@ -1,0 +1,131 @@
+@model MemberProfileViewModel
+@{
+    var u = Model.User;
+    ViewData["Title"] = u.Username + " profili";
+}
+<div class="cc-card p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+        @if (!string.IsNullOrEmpty(u.AvatarUrl))
+        {
+            <img src="@u.AvatarUrl" alt="Profil resmi" class="avatar avatar-lg" />
+        }
+        else
+        {
+            <span class="avatar avatar-lg">@UiFormat.Initials(u.FullName)</span>
+        }
+        <div>
+            <h1 class="h3 mb-0">@u.FullName</h1>
+            <div class="text-muted">@@@u.Username · @UiFormat.Date(u.CreatedAt) tarihinden beri üye</div>
+            @if (!string.IsNullOrEmpty(u.Bio)) { <div class="mt-1">@u.Bio</div> }
+        </div>
+        <div class="ms-auto d-flex gap-4 text-center">
+            <div><div class="fs-4 fw-bold text-accent">@Model.Stats.DistinctFilms</div><small class="text-muted">FİLM</small></div>
+            <div><div class="fs-4 fw-bold text-blue">@Model.Stats.ThisYear</div><small class="text-muted">BU YIL</small></div>
+            <div><div class="fs-4 fw-bold text-orange">@UiFormat.Rating(Model.Stats.AvgRating)</div><small class="text-muted">ORT. PUAN</small></div>
+            <div><div class="fs-4 fw-bold">@Model.PublicLists.Count</div><small class="text-muted">LİSTE</small></div>
+            <a class="text-decoration-none" asp-controller="Social" asp-action="Followers" asp-route-username="@u.Username"><div class="fs-4 fw-bold">@Model.FollowerCount</div><small class="text-muted">TAKİPÇİ</small></a>
+            <a class="text-decoration-none" asp-controller="Social" asp-action="Following" asp-route-username="@u.Username"><div class="fs-4 fw-bold">@Model.FollowingCount</div><small class="text-muted">TAKİP</small></a>
+        </div>
+    </div>
+    @if (Model.IsOwnProfile)
+    {
+        <div class="mt-3"><a asp-controller="Profile" asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-gear"></i> Profili düzenle</a></div>
+    }
+    else if (User.Identity?.IsAuthenticated == true)
+    {
+        <div class="mt-3">
+            @if (Model.IsFollowing)
+            {
+                <form asp-controller="Social" asp-action="Unfollow" method="post" class="d-inline">
+                    <input type="hidden" name="username" value="@u.Username" />
+                    <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-person-check-fill"></i> Takip ediliyor (bırak)</button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Social" asp-action="Follow" method="post" class="d-inline">
+                    <input type="hidden" name="username" value="@u.Username" />
+                    <button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-person-plus"></i> Takip et</button>
+                </form>
+            }
+            <a asp-controller="Match" asp-action="With" asp-route-username="@u.Username" class="btn btn-sm btn-outline-info"><i class="bi bi-heart-pulse"></i> Zevk uyumu</a>
+        </div>
+    }
+    else
+    {
+        <div class="mt-3 small"><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Giriş yap</a> ve @u.Username kullanıcısını takip et.</div>
+    }
+</div>
+
+@if (Model.Badges.Count > 0)
+{
+    <div class="cc-card p-3 mb-4 d-flex flex-wrap align-items-center gap-2">
+        <span class="small fw-bold text-muted me-1"><i class="bi bi-award"></i> ROZETLER</span>
+        @foreach (var b in Model.Badges)
+        {
+            <span class="badge-chip" style="--badge-color: @b.Color" title="@b.Name: @b.Description" aria-label="@b.Name"><i class="bi @b.Icon"></i></span>
+        }
+        @if (Model.IsOwnProfile)
+        {
+            <a asp-controller="Stats" asp-action="Index" class="small ms-auto">Tüm rozetler ve istatistikler <i class="bi bi-arrow-right"></i></a>
+        }
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="cc-section-title">Son izledikleri</h2>
+        @if (Model.RecentLogs.Count == 0)
+        {
+            <div class="empty-state">Kayıt bulunamadı.</div>
+        }
+        else
+        {
+            <div class="row row-cols-3 row-cols-md-6 g-2">
+                @foreach (var log in Model.RecentLogs)
+                {
+                    <div class="col">
+                        <a asp-controller="Films" asp-action="Details" asp-route-id="@log.FilmId" title="@log.FilmTitle">
+                            <partial name="_FilmPoster" model='new FilmPosterModel(log.FilmTitle, log.ReleaseYear, log.PosterUrl)' />
+                        </a>
+                        <a class="d-block text-center" asp-controller="Social" asp-action="Log" asp-route-id="@log.LogId" title="Log detayı ve yorumlar"><partial name="_Stars" model="(decimal?)log.Rating" /></a>
+                    </div>
+                }
+            </div>
+        }
+
+        <h2 class="cc-section-title mt-4">Beğendiği filmler</h2>
+        @if (Model.LikedFilms.Count == 0)
+        {
+            <div class="empty-state">Kayıt bulunamadı.</div>
+        }
+        else
+        {
+            <ul class="list-inline">
+                @foreach (var f in Model.LikedFilms)
+                {
+                    <li class="list-inline-item mb-2"><a class="genre-pill fs-6" asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId"><i class="bi bi-heart-fill text-danger"></i> @f.Title</a></li>
+                }
+            </ul>
+        }
+    </div>
+    <div class="col-lg-5">
+        <h2 class="cc-section-title">Herkese açık listeleri</h2>
+        @if (Model.PublicLists.Count == 0)
+        {
+            <div class="empty-state">Kayıt bulunamadı.</div>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var l in Model.PublicLists)
+                {
+                    <a class="list-group-item list-group-item-action bg-transparent" asp-controller="Lists" asp-action="Details" asp-route-id="@l.ListId">
+                        <div class="d-flex justify-content-between"><strong>@l.ListName</strong><span class="badge text-bg-secondary">@l.ItemCount film</span></div>
+                        @if (!string.IsNullOrEmpty(l.Description)) { <small class="text-muted">@l.Description</small> }
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

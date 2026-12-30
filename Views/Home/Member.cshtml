@@ -1,0 +1,90 @@
+@model MemberHomeViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">Merhaba, @Model.FirstName!</h1>
+        <div class="text-muted small">
+            <a asp-controller="Stats" asp-action="Index">Bu yıl @Model.Stats.ThisYear film</a> ·
+            <a asp-controller="Watchlist" asp-action="Index">izleneceklerinde @Model.Stats.WatchlistCount film</a>
+        </div>
+    </div>
+    <a class="btn btn-accent" asp-controller="Diary" asp-action="Create"><i class="bi bi-plus-lg"></i> Log ekle</a>
+</div>
+
+@if (Model.OnThisDay.Count > 0)
+{
+    <h2 class="cc-section-title"><i class="bi bi-calendar-heart"></i> Yıl dönümleri</h2>
+    <div class="mb-4"><partial name="~/Views/Memory/_OnThisDay.cshtml" model="Model.OnThisDay" /></div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7 order-2 order-lg-1">
+        <div class="d-flex justify-content-between align-items-baseline">
+            <h2 class="cc-section-title"><i class="bi bi-people"></i> Arkadaşların ne izledi?</h2>
+            <a asp-controller="Social" asp-action="Feed" class="small">Tümü &raquo;</a>
+        </div>
+        @if (Model.Feed.Count == 0)
+        {
+            <div class="cc-card empty-state">
+                <i class="bi bi-person-plus"></i>Takip ettiklerinin logları burada görünür.
+                <div class="mt-2"><a asp-controller="Social" asp-action="Feed" class="btn btn-sm btn-accent">Kişi önerilerine bak</a></div>
+            </div>
+        }
+        @foreach (var log in Model.Feed)
+        {
+            <partial name="~/Views/Social/_LogCard.cshtml" model="log" />
+        }
+    </div>
+    <div class="col-lg-5 order-1 order-lg-2">
+        <h2 class="cc-section-title"><i class="bi bi-camera-reels"></i> Yaklaşan film geceleri</h2>
+        <div class="d-grid gap-2 mb-4">
+            @foreach (var p in Model.Parties)
+            {
+                <partial name="~/Views/Party/_PartyCard.cshtml" model="p" />
+            }
+            @if (Model.Parties.Count == 0)
+            {
+                <div class="cc-card p-3 d-flex justify-content-between align-items-center gap-2">
+                    <span class="small text-muted">Planlanmış gecen yok.</span>
+                    <a asp-controller="Party" asp-action="Create" class="btn btn-sm btn-outline-secondary">Gece kur</a>
+                </div>
+            }
+        </div>
+
+        @if (Model.Picks.Count > 0)
+        {
+            <div class="d-flex justify-content-between align-items-baseline">
+                <h2 class="cc-section-title"><i class="bi bi-magic"></i> Bugün ne izlesen?</h2>
+                <a asp-controller="Tonight" asp-action="Index" class="small">Bana özel seç &raquo;</a>
+            </div>
+            <div class="row g-2 mb-4">
+                @foreach (var f in Model.Picks)
+                {
+                    <div class="col-4">
+                        <a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId" class="text-decoration-none d-block similar-card">
+                            <partial name="_FilmPoster" model='new FilmPosterModel(f.Title, f.ReleaseYear, f.PosterUrl, "md")' />
+                            <span class="d-block small fw-bold text-truncate mt-1">@f.Title</span>
+                            <span class="d-block small text-muted">@(f.InWatchlist ? "izleneceklerinde" : UiFormat.Duration(f.DurationMinutes))</span>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Model.PublicLists.Count > 0)
+        {
+            <h2 class="cc-section-title"><i class="bi bi-collection"></i> Herkese açık listeler</h2>
+            <div class="list-group">
+                @foreach (var l in Model.PublicLists)
+                {
+                    <a class="list-group-item list-group-item-action bg-transparent" asp-controller="Lists" asp-action="Details" asp-route-id="@l.ListId">
+                        <span class="d-flex justify-content-between"><strong>@l.ListName</strong><span class="badge text-bg-secondary">@l.ItemCount film</span></span>
+                        <small class="text-muted">@@@l.OwnerUsername</small>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

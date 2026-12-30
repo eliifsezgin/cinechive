@@ -1,0 +1,7 @@
+@model Genre
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+<div class="mb-3">
+    <label asp-for="GenreName" class="form-label"></label>
+    <input asp-for="GenreName" class="form-control" maxlength="50" />
+    <span asp-validation-for="GenreName"></span>
+</div>

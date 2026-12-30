@@ -1,0 +1,12 @@
+@model PartyFormViewModel
+@* Davet edilebilecek kişiler: takip ettiklerin ve seni takip edenler *@
+<div class="d-flex flex-wrap gap-2">
+    @foreach (var c in Model.Candidates)
+    {
+        <label class="invite-chip">
+            <input type="checkbox" name="Invitees" value="@c.UserId" checked="@Model.Invitees.Contains(c.UserId)" />
+            <span class="avatar avatar-sm">@UiFormat.Initials(c.FullName)</span>
+            <span>@c.Username</span>
+        </label>
+    }
+</div>

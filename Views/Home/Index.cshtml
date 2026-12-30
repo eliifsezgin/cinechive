@@ -1,0 +1,90 @@
+@model List<FilmListItem>
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    var lists = ViewBag.PublicLists as List<UserList> ?? new List<UserList>();
+    var mosaic = ViewBag.Mosaic as List<string?> ?? new List<string?>();
+    var totals = ViewBag.Totals is ValueTuple<int, int, int> t ? t : (0, 0, 0);
+    // Açılıştaki film şeridi 10 afiş ister; bekleyen bildirim varsa (ör. çıkış mesajı) açılış gösterilmez ki mesaj görünsün
+    bool showIntro = mosaic.Count >= 10 && TempData.Peek("Success") == null && TempData.Peek("Error") == null;
+}
+@section Opening {
+    @if (showIntro)
+    {
+        <partial name="_Intro" />
+    }
+}
+<div class="hero-backdrop">
+    @if (mosaic.Count > 0)
+    {
+        @* Dekoratif afiş mozaiği: ekran okuyuculardan gizli *@
+        <div class="mosaic" aria-hidden="true">
+            @for (int i = 0; i < 24; i++)
+            {
+                <img src="@mosaic[i % mosaic.Count]" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />
+            }
+        </div>
+    }
+<section class="hero text-center">
+    <h1>İzlediğin her filmi <span class="text-accent">arşivle</span>.</h1>
+    <p class="lead mx-auto" style="max-width: 640px">
+        Cinechive ile film günlüğünü tut, yarım yıldızla puanla, inceleme yaz, izleyeceklerini sırala ve kendi listelerini oluştur.
+    </p>
+    <div class="d-flex gap-2 justify-content-center mt-3">
+        <a class="btn btn-accent btn-lg" asp-controller="Account" asp-action="Register">Ücretsiz kayıt ol</a>
+        <a class="btn btn-outline-light btn-lg" asp-controller="Account" asp-action="Login">Giriş yap</a>
+        <a class="btn btn-outline-info btn-lg" asp-controller="Films" asp-action="Index"><i class="bi bi-film"></i> Filmleri keşfet</a>
+                <a class="btn btn-outline-light btn-lg" asp-controller="Tonight" asp-action="Index"><i class="bi bi-magic"></i> Bu akşam ne izlesem?</a>
+    </div>
+    <div class="hero-stats">
+        <div><div class="num text-accent">@totals.Item1</div><small>Film</small></div>
+        <div><div class="num text-blue">@totals.Item2</div><small>Üye</small></div>
+        <div><div class="num text-orange">@totals.Item3</div><small>Log</small></div>
+    </div>
+</section>
+</div>
+
+<h2 class="cc-section-title">Topluluğun en çok logladığı filmler</h2>
+@if (Model.Count == 0)
+{
+    <div class="empty-state"><i class="bi bi-camera-reels"></i>Kayıt bulunamadı.</div>
+}
+else
+{
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
+        @foreach (var film in Model.Take(6))
+        {
+            <div class="col"><partial name="_FilmCard" model="film" /></div>
+        }
+    </div>
+}
+
+<div class="row g-4 mt-2">
+    <div class="col-lg-7">
+        <h2 class="cc-section-title">Neler yapabilirsin?</h2>
+        <div class="row g-3">
+            <div class="col-sm-6"><div class="stat-tile"><i class="bi bi-journal-plus text-accent"></i><h3 class="h6 mt-2">Günlük tut</h3><p class="small text-muted mb-0">İzleme tarihi, puan, inceleme ve tekrar izleme bilgisiyle log ekle.</p></div></div>
+            <div class="col-sm-6"><div class="stat-tile"><i class="bi bi-star-half text-orange"></i><h3 class="h6 mt-2">Yarım yıldızla puanla</h3><p class="small text-muted mb-0">0,5 ile 5 arasında hassas puanlama.</p></div></div>
+            <div class="col-sm-6"><div class="stat-tile"><i class="bi bi-clock-history text-blue"></i><h3 class="h6 mt-2">İzleneceklerini sırala</h3><p class="small text-muted mb-0">Watchlist'e ekle, izleyince logla.</p></div></div>
+            <div class="col-sm-6"><div class="stat-tile"><i class="bi bi-bar-chart text-accent"></i><h3 class="h6 mt-2">İstatistiklerini gör</h3><p class="small text-muted mb-0">Toplam süre, ortalama puan ve tür dağılımı.</p></div></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <h2 class="cc-section-title">Herkese açık listeler</h2>
+        @if (lists.Count == 0)
+        {
+            <div class="empty-state"><i class="bi bi-collection"></i>Kayıt bulunamadı.</div>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var l in lists)
+                {
+                    <a class="list-group-item list-group-item-action bg-transparent" asp-controller="Lists" asp-action="Details" asp-route-id="@l.ListId">
+                        <div class="d-flex justify-content-between"><strong>@l.ListName</strong><span class="badge text-bg-secondary">@l.ItemCount film</span></div>
+                        <small class="text-muted">@@@l.OwnerUsername</small>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,23 @@
+@model List<MemoryItem>
+@* Yıl dönümü kartları: Anılarım sayfası ve panelde kullanılır *@
+<div class="row g-3">
+    @foreach (var m in Model)
+    {
+        string when = m.DayOffset == 0 ? "Bugün" : m.DayOffset > 0 ? $"{m.DayOffset} gün sonra" : $"{-m.DayOffset} gün önce";
+        <div class="col-md-6">
+            <div class="cc-card p-3 h-100 d-flex gap-3 memory-day">
+                <a asp-controller="Films" asp-action="Details" asp-route-id="@m.FilmId" class="flex-shrink-0"><partial name="_FilmPoster" model='new FilmPosterModel(m.FilmTitle, m.ReleaseYear, m.PosterUrl, "sm")' /></a>
+                <div class="min-w-0">
+                    <div class="small fw-bold text-accent">@when tam @m.YearsAgo yıl@(m.DayOffset == 0 ? " oldu" : m.DayOffset > 0 ? " olacak" : " olmuştu")</div>
+                    <a asp-controller="Films" asp-action="Details" asp-route-id="@m.FilmId" class="fw-bold">@m.FilmTitle</a>
+                    <div class="small text-muted">@UiFormat.Date(m.WatchedDate) · <span class="text-orange">★ @UiFormat.Rating(m.Rating)</span></div>
+                    <partial name="~/Views/Memory/_Details.cshtml" model="m.Memory" />
+                    @if (m.Memory.IsEmpty)
+                    {
+                        <a href="@Url.Action("Edit", "Diary", new { id = m.LogId, ani = true })#ani" class="small">Bu izlemeye anı ekle</a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

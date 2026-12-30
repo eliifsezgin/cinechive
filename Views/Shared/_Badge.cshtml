@@ -1,0 +1,14 @@
+@model Badge
+@* Tek rozet kartı. Renk sabit rozet tanımından gelir (kullanıcı girdisi değildir). *@
+<div class="badge-card @(Model.Earned ? "earned" : "locked")" style="--badge-color: @Model.Color" title="@Model.Description">
+    <div class="badge-icon"><i class="bi @Model.Icon"></i></div>
+    <div class="min-w-0">
+        <div class="badge-name">@Model.Name @if (Model.Earned) { <i class="bi bi-check-circle-fill text-success small"></i> }</div>
+        <div class="badge-desc">@Model.Description</div>
+        @if (!Model.Earned)
+        {
+            <div class="badge-progress"><span style="width: @Model.Percent%"></span></div>
+            <div class="badge-desc">@Model.Current / @Model.Target</div>
+        }
+    </div>
+</div>

@@ -1,0 +1,156 @@
+@inject TmdbClient Tmdb
+@{
+    bool isAuth = User.Identity?.IsAuthenticated == true;
+    string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string Active(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? t + " · Cinechive" : "Cinechive · Sinema Arşivin")</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <meta name="theme-color" content="#0d1220" />
+    @* Kayıtlı tema, sayfa çizilmeden uygulanır (açık/koyu arasında yanıp sönme olmaz) *@
+    <script>
+        (function () { try { var t = localStorage.getItem('cc-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-bs-theme', t); } catch (e) { } })();
+    </script>
+</head>
+<body class="@(isAuth ? "has-bottom-nav" : "")">
+    <nav class="navbar navbar-expand-lg cc-navbar sticky-top">
+        <div class="container">
+            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index"><partial name="_Logo" /></a>
+            @* Arama ve zil menünün dışında: mobilde menü kapalıyken de görünür; geniş ekranda en sağa geçer *@
+            <div class="order-lg-last ms-auto ms-lg-3 me-2 me-lg-0 d-flex align-items-center gap-1">
+                <a asp-area="" asp-controller="Search" asp-action="Index" class="nav-icon-btn" data-search-open title="Ara (/)" aria-label="Ara"><i class="bi bi-search"></i></a>
+                @if (isAuth)
+                {
+                    @await Component.InvokeAsync("NotificationBell")
+                }
+            </div>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menüyü aç">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link @Active("Films")" asp-area="" asp-controller="Films" asp-action="Index"><i class="bi bi-film"></i> Keşfet</a></li>
+                    <li class="nav-item"><a class="nav-link @Active("Tonight")" asp-area="" asp-controller="Tonight" asp-action="Index"><i class="bi bi-magic"></i> Ne izlesem?</a></li>
+                    @if (isAuth)
+                    {
+                        <li class="nav-item"><a class="nav-link @Active("Social")" asp-area="" asp-controller="Social" asp-action="Feed"><i class="bi bi-people"></i> Akış</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Party")" asp-area="" asp-controller="Party" asp-action="Index"><i class="bi bi-camera-reels"></i> Film geceleri</a></li>
+                        <li class="nav-item"><a class="nav-link @Active("Diary")" asp-area="" asp-controller="Diary" asp-action="Index"><i class="bi bi-journal-text"></i> Günlüğüm</a></li>
+                        @* Kişisel sayfalar tek açılır menüde: geniş menü 1200 px'te ekrandan taşıyordu *@
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle @Active("Memory") @Active("Stats") @Active("Watchlist") @Active("Likes") @Active("Lists")" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-archive"></i> Arşivim</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item @Active("Memory")" asp-area="" asp-controller="Memory" asp-action="Index"><i class="bi bi-bookmark-heart"></i> Anılarım</a></li>
+                                <li><a class="dropdown-item @Active("Stats")" asp-area="" asp-controller="Stats" asp-action="Index"><i class="bi bi-bar-chart-line"></i> İstatistik</a></li>
+                                <li><a class="dropdown-item @Active("Watchlist")" asp-area="" asp-controller="Watchlist" asp-action="Index"><i class="bi bi-clock-history"></i> İzlenecekler</a></li>
+                                <li><a class="dropdown-item @Active("Likes")" asp-area="" asp-controller="Likes" asp-action="Index"><i class="bi bi-heart"></i> Beğeniler</a></li>
+                                <li><a class="dropdown-item @Active("Lists")" asp-area="" asp-controller="Lists" asp-action="Index"><i class="bi bi-collection"></i> Listelerim</a></li>
+                            </ul>
+                        </li>
+                    }
+                </ul>
+                <ul class="navbar-nav align-items-lg-center gap-2">
+                    <li class="nav-item">
+                        <button type="button" class="theme-toggle" id="themeToggle" title="Açık / koyu tema" aria-label="Açık veya koyu temaya geç">
+                            <i class="bi bi-sun"></i><i class="bi bi-moon-stars"></i>
+                        </button>
+                    </li>
+                    @if (isAuth)
+                    {
+                        <li class="nav-item">
+                            <a class="btn btn-accent btn-sm" asp-area="" asp-controller="Diary" asp-action="Create"><i class="bi bi-plus-lg"></i> Log Ekle</a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle"></i> @User.GetUsername()
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Members" asp-action="Profile" asp-route-username="@User.GetUsername()"><i class="bi bi-person-badge"></i> Herkese açık profilim</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="Index"><i class="bi bi-gear"></i> Profil ayarları</a></li>
+                                <li><a class="dropdown-item" asp-area="" asp-controller="Profile" asp-action="ChangePassword"><i class="bi bi-key"></i> Şifre değiştir</a></li>
+                                @if (User.IsAdmin())
+                                {
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item text-warning" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-shield-lock"></i> Yönetim Paneli</a></li>
+                                }
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-box-arrow-right"></i> Çıkış yap</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login"><i class="bi bi-box-arrow-in-right"></i> Giriş</a></li>
+                        <li class="nav-item"><a class="btn btn-accent btn-sm" asp-area="" asp-controller="Account" asp-action="Register">Kayıt Ol</a></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    @await RenderSectionAsync("Opening", required: false)
+    <main class="container py-4">
+        <partial name="_Alerts" />
+        @RenderBody()
+    </main>
+
+    <footer class="cc-footer py-3 mt-4">
+        <div class="container d-flex flex-wrap justify-content-between gap-2">
+            <span>&copy; @DateTime.Now.Year Cinechive — sinema arşivin.</span>
+            <span>ASP.NET Core MVC · ADO.NET · MSSQL</span>
+            @if (Tmdb.IsConfigured)
+            {
+                <span class="w-100 small">@TmdbClient.Attribution</span>
+            }
+        </div>
+    </footer>
+
+    @if (isAuth)
+    {
+        @* Telefon/tablet için alt gezinme çubuğu (CSS ile yalnızca < 992px'te görünür) *@
+        <nav class="cc-bottom-nav" aria-label="Alt menü">
+            <a class="@Active("Social")" asp-area="" asp-controller="Social" asp-action="Feed"><i class="bi bi-people"></i>Akış</a>
+            <a class="@Active("Films")" asp-area="" asp-controller="Films" asp-action="Index"><i class="bi bi-film"></i>Keşfet</a>
+            <a class="add" asp-area="" asp-controller="Diary" asp-action="Create" aria-label="Log ekle"><i class="bi bi-plus-lg"></i>Log</a>
+            <a class="@Active("Diary")" asp-area="" asp-controller="Diary" asp-action="Index"><i class="bi bi-journal-text"></i>Günlük</a>
+            <a class="@Active("Members")" asp-area="" asp-controller="Members" asp-action="Profile" asp-route-username="@User.GetUsername()"><i class="bi bi-person"></i>Profil</a>
+        </nav>
+    }
+
+    <partial name="_DeleteModal" />
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @* Site geneli arama penceresi: / veya Ctrl+K ile açılır; JS yoksa arama simgesi /Search sayfasına gider *@
+    @* "fade" yok: pencere anında açılır, böylece / tuşundan hemen sonra yazılan harfler kaybolmaz *@
+    <div class="modal" id="searchModal" tabindex="-1" aria-label="Ara" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable search-dialog">
+            <div class="modal-content">
+                <form asp-area="" asp-controller="Search" asp-action="Index" method="get" role="search" class="search-modal-form">
+                    <i class="bi bi-search"></i>
+                    <input type="search" name="q" class="form-control" placeholder="Film, yönetmen, tür veya üye ara…" maxlength="100"
+                           autocomplete="off" spellcheck="false" aria-label="Ara" aria-controls="searchResults" aria-autocomplete="list"
+                           data-suggest-url="@Url.Action("Suggest", "Search", new { area = "" })" />
+                    <kbd class="d-none d-md-inline">Esc</kbd>
+                </form>
+                <div class="modal-body p-0" id="searchResults" role="listbox" aria-label="Öneriler">
+                    <div class="search-hint">Yazmaya başla: <b>film</b>, <b>yönetmen</b>, <b>tür</b> ya da <b>üye</b>. Türkçe karakter şart değil.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/search.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

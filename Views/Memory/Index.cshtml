@@ -1,0 +1,91 @@
+@model MemoryIndexViewModel
+@{
+    ViewData["Title"] = "Anılarım";
+    var f = Model.Filter;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h1 class="h3 mb-0"><i class="bi bi-bookmark-heart text-accent"></i> Anılarım</h1>
+    <a class="btn btn-accent" asp-controller="Diary" asp-action="Create" asp-route-ani="true"><i class="bi bi-plus-lg"></i> Anıyla log ekle</a>
+</div>
+<p class="text-muted"><i class="bi bi-lock"></i> Filmleri kiminle, nerede ve hangi ruh hâlinde izlediğin. Bu sayfayı yalnızca sen görürsün.</p>
+
+@if (Model.OnThisDay.Count > 0 && !f.IsActive && Model.Result.Page == 1)
+{
+    <h2 class="cc-section-title"><i class="bi bi-calendar-heart"></i> Yıl dönümleri</h2>
+    <div class="mb-4"><partial name="_OnThisDay" model="Model.OnThisDay" /></div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h2 class="cc-section-title">Anılar (@Model.Result.TotalCount)</h2>
+        @if (f.IsActive)
+        {
+            <p class="small">
+                Süzülen:
+                @if (!string.IsNullOrWhiteSpace(f.Kisi)) { <span class="genre-pill"><i class="bi bi-people"></i> @f.Kisi</span> }
+                @if (!string.IsNullOrWhiteSpace(f.Yer)) { <span class="genre-pill"><i class="bi bi-geo-alt"></i> @f.Yer</span> }
+                @if (Mood.Find(f.Mood) != null) { <span class="genre-pill">@Mood.Find(f.Mood)!.Name</span> }
+                <a asp-action="Index">Temizle</a>
+            </p>
+        }
+        @if (Model.Result.Items.Count == 0)
+        {
+            <div class="empty-state"><i class="bi bi-bookmark-heart"></i>@(Model.TotalCount == 0 ? "Henüz anı eklemedin. Bir loga kiminle ve nerede izlediğini yazarak başla." : "Bu süzgece uyan anı yok.")</div>
+        }
+        @foreach (var m in Model.Result.Items)
+        {
+            <div class="cc-card p-3 mb-2 d-flex gap-3">
+                <a asp-controller="Films" asp-action="Details" asp-route-id="@m.FilmId" class="flex-shrink-0"><partial name="_FilmPoster" model='new FilmPosterModel(m.FilmTitle, m.ReleaseYear, m.PosterUrl, "sm")' /></a>
+                <div class="min-w-0 flex-grow-1">
+                    <div class="small text-muted">@UiFormat.Date(m.WatchedDate)</div>
+                    <a asp-controller="Films" asp-action="Details" asp-route-id="@m.FilmId" class="fw-bold">@m.FilmTitle</a>
+                    <span class="small text-orange">★ @UiFormat.Rating(m.Rating)</span>
+                    <partial name="_Details" model="m.Memory" />
+                </div>
+                <a href="@Url.Action("Edit", "Diary", new { id = m.LogId, ani = true })#ani" class="btn btn-sm btn-link align-self-start" title="Anıyı düzenle" aria-label="@m.FilmTitle anısını düzenle"><i class="bi bi-pencil"></i></a>
+            </div>
+        }
+        <partial name="_Pagination" model="Model.Result" />
+    </div>
+    <div class="col-lg-4">
+        @if (Model.People.Count > 0)
+        {
+            <h2 class="cc-section-title"><i class="bi bi-people"></i> En çok kiminle</h2>
+            <div class="mb-4">
+                @foreach (var p in Model.People) { <a class="genre-pill" asp-action="Index" asp-route-kisi="@p.Name">@p.Name · @p.Count</a> }
+            </div>
+        }
+        @if (Model.Places.Count > 0)
+        {
+            <h2 class="cc-section-title"><i class="bi bi-geo-alt"></i> En çok nerede</h2>
+            <div class="mb-4">
+                @foreach (var p in Model.Places) { <a class="genre-pill" asp-action="Index" asp-route-yer="@p.Name">@p.Name · @p.Count</a> }
+            </div>
+        }
+        @if (Model.Moods.Count > 0)
+        {
+            <h2 class="cc-section-title"><i class="bi bi-emoji-smile"></i> Ruh hâline göre puanın</h2>
+            <div class="cc-card p-3 mb-4">
+                @foreach (var s in Model.Moods)
+                {
+                    <a class="d-flex justify-content-between text-decoration-none py-1" asp-action="Index" asp-route-mood="@s.Mood.Id">
+                        <span><i class="bi @s.Mood.Icon"></i> @s.Mood.Name <span class="small text-muted">@s.Count film</span></span>
+                        <span class="text-orange">★ @UiFormat.Rating(s.AvgRating)</span>
+                    </a>
+                }
+            </div>
+        }
+        @if (Model.WithoutMemory.Count > 0)
+        {
+            <h2 class="cc-section-title"><i class="bi bi-pencil"></i> Anısı eksik son filmler</h2>
+            <div class="cc-card p-3">
+                @foreach (var m in Model.WithoutMemory)
+                {
+                    <a href="@Url.Action("Edit", "Diary", new { id = m.LogId, ani = true })#ani" class="d-flex justify-content-between gap-2 text-decoration-none py-1">
+                        <span class="text-truncate">@m.FilmTitle</span><span class="small text-muted text-nowrap">@UiFormat.Date(m.WatchedDate)</span>
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>

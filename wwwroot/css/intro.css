@@ -1,0 +1,45 @@
+/* Ziyaretçi açılışı: karanlıkta dönen makara. Makara, film ve ışık intro.js içinde WebGL2 ile çizilir;
+   burada arkadaki dev harfler ile öndeki metin var. --lx/--ly/--on/--room değerlerini lambaya göre intro.js yazar. */
+.intro { display: none; }
+.intro-on .intro { display: block; position: relative; height: 720vh; background: #040202; color: #f3e6cf; --serif: Georgia, "Times New Roman", serif; }
+.intro-on .hero-backdrop { display: none; }
+.intro-stage { position: sticky; top: var(--intro-nav, 60px); height: calc(100vh - var(--intro-nav, 60px)); height: calc(100svh - var(--intro-nav, 60px)); overflow: hidden; isolation: isolate; background: radial-gradient(75vmax 65vmax at var(--lx, 60%) var(--ly, 45%), var(--room, #0a0504), #140a08); }
+.intro-stage > * { position: absolute; }
+.intro-stage canvas { inset: 0; width: 100%; height: 100%; display: block; z-index: 1; pointer-events: none; }
+
+/* Açılış ekrandayken üst menü de karanlığa karışır (açık temada da) */
+.intro-live .cc-navbar { --cc-text: #f3e6cf; --cc-muted: #a3978a; --cc-accent: #f3e6cf; background: #040202 !important; border-bottom-color: transparent !important; backdrop-filter: none; }
+.intro-live .cc-navbar .btn-accent { background: transparent; border-color: rgba(243, 230, 207, .5); color: #f3e6cf; }
+.intro-live .cc-navbar .theme-toggle, .intro-live .cc-navbar .nav-icon-btn { color: #a3978a; background: transparent; border-color: rgba(243, 230, 207, .2); }
+[data-bs-theme="light"].intro-live .cc-navbar .navbar-toggler-icon { filter: invert(1); }
+
+/* Dev harfler: yalnızca lambanın yakınında renk alır */
+.intro-word { inset: 0; z-index: 0; visibility: hidden; display: flex; justify-content: center; padding-top: 9vh; pointer-events: none; will-change: transform, opacity; }
+.intro-word { top: 50%; bottom: auto; height: 100%; }
+.intro-word span { width: 100%; height: 100%; text-align: center; white-space: nowrap; font: 900 29vw/.95 "Rockwell Extra Bold", Rockwell, "Roboto Slab", Georgia, serif; letter-spacing: -.04em; color: transparent; -webkit-background-clip: text; background-clip: text; background-image: radial-gradient(circle 78vh at var(--lx, 60%) calc(var(--ly, 45%) - 9vh), var(--hot), var(--dim) 62%, var(--end, #45180f)); }
+.intro-word i { font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+
+.intro-text { left: 6.5%; bottom: 12%; max-width: min(27rem, 34vw); z-index: 2; visibility: hidden; }
+.intro h1, .intro h2 { font: italic 400 clamp(2rem, 3.9vw, 3.7rem)/1.05 var(--serif); letter-spacing: -.025em; margin-bottom: .8rem; text-wrap: balance; text-shadow: 0 0 30px #040202; color: #f3e6cf; }
+.intro p { color: #eadcc4; font-size: 1.06rem; line-height: 1.55; margin-bottom: 1.3rem; text-shadow: 0 0 14px #040202, 0 0 28px #040202; }
+.intro-actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+.intro-btn { border-radius: 99px; padding: .7rem 1.6rem; background: #f3e6cf; border: 1px solid #f3e6cf; color: #1a0b07; font-weight: 600; transition: background .25s, color .25s, border-color .25s, box-shadow .25s; }
+.intro-btn:hover, .intro-btn:focus-visible { background: #c42a1c; border-color: #c42a1c; color: #fff; box-shadow: 0 0 34px rgba(196, 42, 28, .6); }
+.intro-btn.ghost { background: rgba(4, 2, 2, .45); border-color: rgba(243, 230, 207, .45); color: #f3e6cf; }
+.intro-btn.ghost:hover, .intro-btn.ghost:focus-visible { border-color: #f3e6cf; background: rgba(4, 2, 2, .45); box-shadow: none; }
+.intro-explore { display: inline-block; margin-top: 1.1rem; color: #cdbfa9; font-size: .95rem; text-decoration: underline; text-underline-offset: .3em; text-decoration-color: rgba(243, 230, 207, .35); }
+.intro-explore:hover { color: #fff; }
+
+.intro-hint { left: 0; right: 0; bottom: 3%; text-align: center; z-index: 2; font-size: .9rem; color: #a3978a; pointer-events: none; opacity: 0; }
+.intro-corner { z-index: 3; bottom: 1.2rem; color: #cdbfa9; background: transparent; border: 0; border-bottom: 1px solid rgba(243, 230, 207, .35); padding: .3rem .1rem; font-size: .92rem; }
+.intro-corner:hover { color: #fff; border-color: #c42a1c; }
+.intro-skip { right: 1.6rem; } .intro-sound { left: 1.6rem; }
+
+@media (max-width: 767.98px), (orientation: portrait) {
+    .intro-on .intro { height: 620vh; }
+    .intro-text { left: 1.4rem; right: 1.4rem; max-width: none; bottom: 11%; }
+    .intro h1, .intro h2 { font-size: clamp(2rem, 8.6vw, 3.2rem); }
+    .intro p { font-size: 1rem; }
+    .intro-word { padding-top: 13vh; }
+    .intro-word span { font-size: 28vw; background-image: radial-gradient(circle 46vh at var(--lx, 50%) calc(var(--ly, 40%) - 13vh), var(--hot), var(--dim) 70%, var(--end, #45180f)); }
+}

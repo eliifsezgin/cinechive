@@ -1,0 +1,18 @@
+@model ErrorViewModel
+@{
+    (string title, string text, string icon) info = Model.StatusCode switch
+    {
+        404 => ("Sayfa bulunamadı (404)", "Aradığınız sayfa veya kayıt mevcut değil ya da size ait değil.", "bi-signpost-split"),
+        403 => ("Erişim engellendi (403)", "Bu sayfayı görüntüleme yetkiniz yok.", "bi-shield-lock"),
+        400 => ("Geçersiz istek (400)", "İstek doğrulanamadı. Sayfayı yenileyip tekrar deneyin.", "bi-exclamation-diamond"),
+        _ => ($"Hata ({Model.StatusCode})", "İsteğiniz tamamlanamadı.", "bi-exclamation-circle")
+    };
+    ViewData["Title"] = info.title;
+}
+<div class="empty-state cc-card p-5 mx-auto" style="max-width: 640px">
+    <i class="bi @info.icon text-orange"></i>
+    <h1 class="h3">@info.title</h1>
+    <p class="mb-3">@info.text</p>
+    <a class="btn btn-accent" asp-area="" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+    <a class="btn btn-outline-secondary" asp-area="" asp-controller="Films" asp-action="Index">Filmlere göz at</a>
+</div>

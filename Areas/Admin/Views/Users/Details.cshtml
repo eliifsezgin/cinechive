@@ -1,0 +1,88 @@
+@model AdminUserDetailViewModel
+@{
+    var u = Model.User;
+    ViewData["Title"] = "Kullanıcı: " + u.Username;
+    bool isMe = u.UserId == User.GetUserId();
+    var roles = ViewBag.Roles as List<Role> ?? new List<Role>();
+}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="cc-card p-4 text-center">
+            <span class="avatar avatar-lg mx-auto">@UiFormat.Initials(u.FullName)</span>
+            <h2 class="h4 mt-2 mb-0">@u.FullName</h2>
+            <div class="text-muted">@@@u.Username</div>
+            <div class="mt-2">
+                <span class="badge @(u.IsAdmin ? "text-bg-warning" : "text-bg-secondary")">@u.RoleName</span>
+                @if (u.IsActive) { <span class="badge text-bg-success">Aktif</span> } else { <span class="badge text-bg-danger">Pasif</span> }
+            </div>
+            <dl class="row text-start small mt-3 mb-0">
+                <dt class="col-5">E-posta</dt><dd class="col-7">@u.Email</dd>
+                <dt class="col-5">Kayıt</dt><dd class="col-7">@UiFormat.DateTimeShort(u.CreatedAt)</dd>
+                <dt class="col-5">Son giriş</dt><dd class="col-7">@UiFormat.DateTimeShort(u.LastLoginAt)</dd>
+                <dt class="col-5">Hakkında</dt><dd class="col-7">@(u.Bio ?? "—")</dd>
+            </dl>
+            <div class="d-grid gap-2 mt-3">
+                <a class="btn btn-accent" asp-action="Edit" asp-route-id="@u.UserId"><i class="bi bi-pencil"></i> Güncelle</a>
+                @if (!isMe)
+                {
+                    <form asp-action="ToggleActive" asp-route-id="@u.UserId" method="post" class="d-grid">
+                        <button type="submit" class="btn @(u.IsActive ? "btn-outline-warning" : "btn-outline-success")">
+                            <i class="bi @(u.IsActive ? "bi-person-dash" : "bi-person-check")"></i> @(u.IsActive ? "Pasifleştir" : "Aktifleştir")
+                        </button>
+                    </form>
+                    <form asp-action="ChangeRole" asp-route-id="@u.UserId" method="post" class="input-group">
+                        <span class="input-group-text">Rol</span>
+                        <select name="roleId" class="form-select" aria-label="Rol seç">
+                            @foreach (var r in roles)
+                            {
+                                <option value="@r.RoleId" selected="@(r.RoleId == u.RoleId)">@r.RoleName</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-outline-light">Değiştir</button>
+                    </form>
+                    <button type="button" class="btn btn-outline-danger"
+                            data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                            data-url="@Url.Action("Delete", new { id = u.UserId })"
+                            data-text="@u.Username kullanıcısını silmek istediğinize emin misiniz? @Model.Stats.TotalLogs log, @Model.Stats.WatchlistCount watchlist, @Model.Stats.LikeCount beğeni ve @Model.Stats.ListCount liste de silinecek.">
+                        <i class="bi bi-trash"></i> Kullanıcıyı sil
+                    </button>
+                }
+                <a class="btn btn-outline-secondary" asp-action="Index">Listeye dön</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="row row-cols-2 row-cols-md-4 g-3 mb-3">
+            <div class="col"><div class="stat-tile"><div class="stat-value">@Model.Stats.TotalLogs</div><div class="stat-label">Log</div></div></div>
+            <div class="col"><div class="stat-tile blue"><div class="stat-value">@Model.Stats.WatchlistCount</div><div class="stat-label">Watchlist</div></div></div>
+            <div class="col"><div class="stat-tile red"><div class="stat-value">@Model.Stats.LikeCount</div><div class="stat-label">Beğeni</div></div></div>
+            <div class="col"><div class="stat-tile amber"><div class="stat-value">@UiFormat.Rating(Model.Stats.AvgRating)</div><div class="stat-label">Ort. puan</div></div></div>
+        </div>
+        <div class="cc-card">
+            <div class="card-header p-3">Son 10 logu</div>
+            @if (Model.RecentLogs.Count == 0)
+            {
+                <div class="empty-state">Kayıt bulunamadı.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Tarih</th><th>Film</th><th>Puan</th><th>İnceleme</th></tr></thead>
+                        <tbody>
+                            @foreach (var l in Model.RecentLogs)
+                            {
+                                <tr>
+                                    <td class="text-nowrap small">@UiFormat.Date(l.WatchedDate)</td>
+                                    <td><a asp-controller="Films" asp-action="Details" asp-route-id="@l.FilmId">@l.FilmTitle</a></td>
+                                    <td class="text-orange">@UiFormat.Rating(l.Rating)</td>
+                                    <td class="small text-muted"><span class="d-inline-block text-truncate" style="max-width: 260px">@(l.ReviewText ?? "—")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

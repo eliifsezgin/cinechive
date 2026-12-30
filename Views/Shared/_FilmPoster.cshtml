@@ -1,0 +1,22 @@
+@model FilmPosterModel
+@*
+    Yeniden kullanılabilir afiş bileşeni.
+    - PosterUrl geçerliyse (yerel "/posters/..." veya "https://...") 2:3 kutuda <img> gösterilir; başlık/yıl yazısı gizlenir.
+    - PosterUrl boşsa CSS ile çizilen renkli kutu (renk başlıktan üretilir) başlık ve yılla birlikte gösterilir.
+    - Resim yüklenemezse onerror <img>'yi kaldırır, "has-img" sınıfını düşürür ve aynı CSS kutusu görünür:
+      kırık resim ikonu oluşmaz. İşleyici satır içi yazıldı; site.js sayfanın sonunda yüklendiği için
+      resim ondan önce hata verirse de çalışır.
+*@
+@{
+    string? src = UiFormat.SafePosterUrl(Model.PosterUrl);
+    string size = Model.Size is "sm" or "lg" ? Model.Size : "md";
+}
+<div class="poster poster-@size@(src != null ? " has-img" : "")" style="--hue: @UiFormat.PosterHue(Model.Title)">
+    @if (src != null)
+    {
+        <img class="poster-img" src="@src" alt="@Model.Title (@Model.Year) afişi" loading="lazy" decoding="async"
+             onerror="this.parentNode.classList.remove('has-img');this.remove();" />
+    }
+    <div class="poster-title">@Model.Title</div>
+    <div class="poster-year">@Model.Year</div>
+</div>

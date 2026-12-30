@@ -1,0 +1,110 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    int maxMonth = Model.MonthlyLogs.Count == 0 ? 1 : Math.Max(1, Model.MonthlyLogs.Max(m => m.Count));
+}
+<div class="row row-cols-2 row-cols-md-4 g-3 mb-4">
+    <div class="col"><div class="stat-tile"><i class="bi bi-people text-accent"></i><div class="stat-value">@Model.TotalUsers</div><div class="stat-label">Toplam kullanıcı</div><small class="text-muted">@Model.AdminCount yönetici</small></div></div>
+    <div class="col"><div class="stat-tile green"><i class="bi bi-person-check text-success"></i><div class="stat-value">@Model.ActiveUsers</div><div class="stat-label">Aktif</div></div></div>
+    <div class="col"><div class="stat-tile blue"><i class="bi bi-film text-info"></i><div class="stat-value">@Model.TotalFilms</div><div class="stat-label">Film</div><small class="text-muted">@Model.TotalDirectors yönetmen · @Model.TotalGenres tür</small></div></div>
+    <div class="col"><div class="stat-tile amber"><i class="bi bi-journal-text text-warning"></i><div class="stat-value">@Model.TotalLogs</div><div class="stat-label">Toplam log</div><small class="text-muted">@Model.TotalReviews inceleme</small></div></div>
+    <div class="col"><div class="stat-tile amber"><i class="bi bi-calendar-day text-warning"></i><div class="stat-value">@Model.TodayLogs</div><div class="stat-label">Bugün eklenen log</div></div></div>
+    <div class="col"><div class="stat-tile"><i class="bi bi-calendar-month text-accent"></i><div class="stat-value">@Model.MonthLogs</div><div class="stat-label">Bu ay eklenen log</div></div></div>
+    <div class="col"><div class="stat-tile red"><i class="bi bi-person-x text-danger"></i><div class="stat-value">@Model.PassiveUsers</div><div class="stat-label">Pasif kullanıcı</div></div></div>
+    <div class="col"><div class="stat-tile blue"><i class="bi bi-star-half text-info"></i><div class="stat-value">@UiFormat.Rating(Model.SiteAvgRating)</div><div class="stat-label">Site ort. puanı</div></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-4 col-lg-6">
+        <div class="cc-card h-100">
+            <div class="card-header p-3"><i class="bi bi-fire text-warning"></i> En çok loglanan 5 film</div>
+            <div class="p-3">
+                @if (Model.TopLogged.Count == 0) { <div class="empty-state py-3">Kayıt bulunamadı.</div> }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>#</th><th>Film</th><th class="text-end">Log</th></tr></thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.TopLogged.Count; i++)
+                            {
+                                var f = Model.TopLogged[i];
+                                <tr><td>@(i + 1)</td><td><a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId">@f.Title</a> <small class="text-muted">(@f.ReleaseYear)</small></td><td class="text-end fw-bold">@f.LogCount</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-lg-6">
+        <div class="cc-card h-100">
+            <div class="card-header p-3"><i class="bi bi-trophy text-warning"></i> En yüksek puanlı 5 film</div>
+            <div class="p-3">
+                @if (Model.TopRated.Count == 0) { <div class="empty-state py-3">Kayıt bulunamadı.</div> }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>#</th><th>Film</th><th class="text-end">Ort.</th></tr></thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.TopRated.Count; i++)
+                            {
+                                var f = Model.TopRated[i];
+                                <tr><td>@(i + 1)</td><td><a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId">@f.Title</a> <small class="text-muted">(@f.LogCount log)</small></td><td class="text-end fw-bold text-orange">@UiFormat.Rating(f.AvgRating)</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-lg-6">
+        <div class="cc-card h-100">
+            <div class="card-header p-3"><i class="bi bi-person-plus text-accent"></i> Son kayıt olanlar</div>
+            <div class="p-3">
+                @if (Model.RecentUsers.Count == 0) { <div class="empty-state py-3">Kayıt bulunamadı.</div> }
+                else
+                {
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var u in Model.RecentUsers)
+                        {
+                            <li class="d-flex align-items-center gap-2 py-1">
+                                <span class="avatar" style="width:30px;height:30px;font-size:.75rem">@UiFormat.Initials(u.FullName)</span>
+                                <div class="flex-grow-1">
+                                    <a asp-controller="Users" asp-action="Details" asp-route-id="@u.UserId">@u.Username</a>
+                                    @if (!u.IsActive) { <span class="badge text-bg-danger">pasif</span> }
+                                    <div class="small text-muted">@UiFormat.Date(u.CreatedAt) · @u.RoleName</div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="cc-card">
+            <div class="card-header p-3"><i class="bi bi-bar-chart-line text-accent"></i> Son 6 ayda izlenen film sayısı</div>
+            <div class="p-3">
+                @foreach (var m in Model.MonthlyLogs)
+                {
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>@m.Label</span><span class="text-muted">@m.Count</span></div>
+                        <div class="hbar"><span style="width: @UiFormat.Percent(m.Count * 100.0 / maxMonth)%"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="cc-card p-3 h-100">
+            <div class="cc-section-title">Hızlı işlemler</div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-accent" asp-controller="Films" asp-action="Create"><i class="bi bi-plus-lg"></i> Film ekle</a>
+                <a class="btn btn-outline-light" asp-controller="Directors" asp-action="Create"><i class="bi bi-person-plus"></i> Yönetmen ekle</a>
+                <a class="btn btn-outline-light" asp-controller="Genres" asp-action="Create"><i class="bi bi-tag"></i> Tür ekle</a>
+                <a class="btn btn-outline-warning" asp-controller="Users" asp-action="Index" asp-route-isActive="false"><i class="bi bi-person-x"></i> Pasif kullanıcılar</a>
+                <a class="btn btn-outline-info" asp-controller="Reviews" asp-action="Index" asp-route-spoiler="true"><i class="bi bi-eye-slash"></i> Spoilerlı incelemeler</a>
+            </div>
+        </div>
+    </div>
+</div>

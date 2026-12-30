@@ -1,0 +1,17 @@
+@model ListFormViewModel
+<div asp-validation-summary="ModelOnly" class="mb-2"></div>
+<div class="mb-3">
+    <label asp-for="ListName" class="form-label"></label>
+    <input asp-for="ListName" class="form-control" maxlength="100" />
+    <span asp-validation-for="ListName"></span>
+</div>
+<div class="mb-3">
+    <label asp-for="Description" class="form-label"></label>
+    <textarea asp-for="Description" class="form-control" rows="3" maxlength="500"></textarea>
+    <span asp-validation-for="Description"></span>
+</div>
+<div class="form-check form-switch mb-3">
+    <input asp-for="IsPublic" class="form-check-input" role="switch" />
+    <label asp-for="IsPublic" class="form-check-label"></label>
+    <div class="form-text">Özel listeleri yalnızca siz görebilirsiniz.</div>
+</div>

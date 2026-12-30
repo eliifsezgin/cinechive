@@ -1,0 +1,25 @@
+@*
+    Ortak silme onay modalı. Tetikleyen butonun data-url değeri forma action olarak atanır.
+    Form POST + antiforgery token içerir. action="#" sabit yazıldığı için form tag helper token'ı
+    kendiliğinden EKLEMEZ; asp-antiforgery="true" bu yüzden zorunludur.
+*@
+<div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content cc-card">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title" id="confirmDeleteTitle"><i class="bi bi-exclamation-octagon text-danger me-1"></i> Onay gerekiyor</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmDeleteText" class="mb-0">Bu kaydı silmek istediğinize emin misiniz?</p>
+                <small class="text-muted">Bu işlem geri alınamaz.</small>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Vazgeç</button>
+                <form id="confirmDeleteForm" method="post" action="#" asp-antiforgery="true">
+                    <button type="submit" id="confirmDeleteButton" class="btn btn-danger">Evet, sil</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

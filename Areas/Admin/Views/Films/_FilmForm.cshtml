@@ -1,0 +1,122 @@
+@model FilmFormViewModel
+@inject TmdbClient Tmdb
+<div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" maxlength="200" />
+        <span asp-validation-for="Title"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="OriginalTitle" class="form-label"></label>
+        <input asp-for="OriginalTitle" class="form-control" maxlength="200" />
+        <span asp-validation-for="OriginalTitle"></span>
+    </div>
+    <div class="col-6 col-md-3">
+        <label asp-for="ReleaseYear" class="form-label"></label>
+        <input asp-for="ReleaseYear" class="form-control" min="1888" max="2100" />
+        <span asp-validation-for="ReleaseYear"></span>
+    </div>
+    <div class="col-6 col-md-3">
+        <label asp-for="DurationMinutes" class="form-label"></label>
+        <input asp-for="DurationMinutes" class="form-control" min="1" max="600" />
+        <span asp-validation-for="DurationMinutes"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="DirectorId" class="form-label"></label>
+        @* TMDB'den gelen yeni yönetmen adı varsa tarayıcı tarafındaki "zorunlu" kontrolü kapatılır; sunucu yine kontrol eder *@
+        <select asp-for="DirectorId" class="form-select" data-val="@(string.IsNullOrEmpty(Model.NewDirectorName) ? "true" : "false")">
+            <option value="">Yönetmen seçin...</option>
+            @foreach (var d in Model.Directors)
+            {
+                <option value="@d.DirectorId">@d.FullName</option>
+            }
+        </select>
+        <span asp-validation-for="DirectorId"></span>
+        @if (!string.IsNullOrEmpty(Model.NewDirectorName))
+        {
+            <div class="alert alert-info py-2 small mt-2 mb-0">
+                <i class="bi bi-person-plus"></i> TMDB'deki yönetmen sitede yok:
+                <input asp-for="NewDirectorName" class="form-control form-control-sm d-inline-block w-auto ms-1" maxlength="100" />
+                <div>Listeden seçim yapmazsanız bu adla yeni yönetmen eklenir.</div>
+            </div>
+        }
+        else
+        {
+            <div class="form-text">Listede yoksa önce <a asp-controller="Directors" asp-action="Create" target="_blank">yönetmen ekleyin</a>.</div>
+        }
+    </div>
+    <div class="col-6 col-md-3">
+        <label asp-for="TmdbId" class="form-label"></label>
+        <input asp-for="TmdbId" class="form-control" min="1" placeholder="isteğe bağlı" />
+        <span asp-validation-for="TmdbId"></span>
+        <div class="form-text">Oyuncu ve fragman için. <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">themoviedb.org</a> adresindeki film numarası.</div>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Türler (birden fazla seçilebilir)</label>
+        <div class="cc-card p-2 d-flex flex-wrap gap-3">
+            @foreach (var g in Model.Genres)
+            {
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="SelectedGenreIds" value="@g.GenreId" id="genre_@g.GenreId" checked="@Model.SelectedGenreIds.Contains(g.GenreId)" />
+                    <label class="form-check-label" for="genre_@g.GenreId">@g.GenreName</label>
+                </div>
+            }
+        </div>
+        <span asp-validation-for="SelectedGenreIds"></span>
+    </div>
+    <div class="col-12">
+        <label asp-for="Synopsis" class="form-label"></label>
+        <textarea asp-for="Synopsis" class="form-control" rows="4" maxlength="1000"></textarea>
+        <span asp-validation-for="Synopsis"></span>
+    </div>
+    <div class="col-12">
+        <label class="form-label">Afiş (isteğe bağlı)</label>
+        <div class="cc-card p-3">
+            <div class="row g-3">
+                <div class="col-4 col-sm-3 col-lg-2">
+                    <partial name="_FilmPoster" model='new FilmPosterModel(string.IsNullOrWhiteSpace(Model.Title) ? "Yeni film" : Model.Title, Model.ReleaseYear ?? DateTime.Today.Year, Model.PosterUrl)' />
+                    <div class="form-text text-center">@(string.IsNullOrEmpty(Model.PosterUrl) ? "Afiş yok" : "Mevcut afiş")</div>
+                </div>
+                <div class="col">
+                    <div class="mb-3">
+                        <label asp-for="PosterFile" class="form-label small"></label>
+                        <input asp-for="PosterFile" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                               data-max-bytes="@PosterStorage.MaxFileBytes" data-allowed-ext=".jpg,.jpeg,.png,.webp" />
+                        <div class="field-validation-error small" data-file-error></div>
+                        <span asp-validation-for="PosterFile"></span>
+                    </div>
+                    <div class="mb-2">
+                        <label asp-for="PosterLink" class="form-label small"></label>
+                        <input asp-for="PosterLink" type="url" class="form-control" placeholder="https://..." maxlength="500" />
+                        <span asp-validation-for="PosterLink"></span>
+                        <div class="form-text">Sunucu bu adrese istek atmaz; resim yalnızca tarayıcıda gösterilir. Dosya veya bağlantıdan yalnızca birini kullanın.</div>
+                    </div>
+                    @if (Tmdb.IsConfigured)
+                    {
+                        <div class="mb-2">
+                            <button type="button" class="btn btn-sm btn-outline-info" data-tmdb-search="@Url.Action("TmdbSearch")">
+                                <i class="bi bi-search"></i> Afişi TMDB'den bul
+                            </button>
+                            <span class="small text-muted ms-2" data-tmdb-status></span>
+                            <div class="d-flex flex-wrap gap-2 mt-2" data-tmdb-results></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="form-text mb-2"><i class="bi bi-info-circle"></i> TMDB araması kapalı (API anahtarı ayarlanmamış). Dosya yükleme ve bağlantı seçenekleri çalışır.</div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.PosterUrl))
+                    {
+                        <div class="small text-muted text-break mb-2">Şu anki afiş: @Model.PosterUrl</div>
+                        <div class="form-check">
+                            <input asp-for="RemovePoster" class="form-check-input" />
+                            <label asp-for="RemovePoster" class="form-check-label"></label>
+                        </div>
+                    }
+                    <div class="form-text">Yeni dosya veya bağlantı girilmezse mevcut afiş korunur.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

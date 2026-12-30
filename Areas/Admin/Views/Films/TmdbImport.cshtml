@@ -1,0 +1,75 @@
+@model TmdbImportViewModel
+@{
+    ViewData["Title"] = "TMDB'den Film Ekle";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0"><i class="bi bi-cloud-plus text-accent"></i> TMDB'den film ekle</h2>
+    <a asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> Filmler</a>
+</div>
+
+@if (!Model.IsConfigured)
+{
+    <div class="alert alert-warning">TMDB anahtarı tanımlı değil. User Secrets'a "Tmdb:ApiKey" ekleyip uygulamayı yeniden başlatın.</div>
+}
+else
+{
+    <form method="get" asp-action="TmdbImport" class="cc-card p-3 mb-3">
+        <div class="input-group">
+            <input type="search" name="q" value="@Model.Query" class="form-control" placeholder="Film adı (Türkçe veya orijinal)" maxlength="200" autofocus />
+            <button class="btn btn-accent" type="submit"><i class="bi bi-search"></i> Ara</button>
+        </div>
+        <div class="form-text">
+            <b>Hızlı ekle</b>: ad, yıl, süre, özet, afiş, türler ve yönetmen TMDB'den alınır, film hemen kaydedilir (yönetmen sitede yoksa eklenir).
+            <b>Düzenle</b>: aynı bilgilerle doldurulmuş formu açar.
+        </div>
+    </form>
+
+    @if (Model.Error != null)
+    {
+        <div class="alert alert-danger">@Model.Error</div>
+    }
+    else if (Model.Query.Length > 0 && Model.Results.Count == 0)
+    {
+        <div class="cc-card p-4 text-center text-muted">"@Model.Query" için TMDB'de sonuç bulunamadı.</div>
+    }
+
+    <div class="row g-3">
+        @foreach (var item in Model.Results)
+        {
+            var m = item.Movie;
+            <div class="col-12 col-md-6 col-xl-4">
+                <div class="cc-card p-2 d-flex gap-3 h-100">
+                    <div style="width:70px" class="flex-shrink-0">
+                        <partial name="_FilmPoster" model='new FilmPosterModel(m.Title, m.Year ?? 0, m.ThumbUrl, "sm")' />
+                    </div>
+                    <div class="min-w-0 flex-grow-1 d-flex flex-column">
+                        <div class="fw-bold text-truncate" title="@m.Title">@m.Title</div>
+                        <div class="small text-muted text-truncate">
+                            @(m.Year?.ToString() ?? "yıl yok")
+                            @if (m.OriginalTitle.Length > 0 && m.OriginalTitle != m.Title)
+                            {
+                                <span>· @m.OriginalTitle</span>
+                            }
+                        </div>
+                        <div class="small text-muted">@m.VoteCount oy · TMDB #@m.Id</div>
+                        <div class="mt-auto pt-2 d-flex gap-2">
+                            @if (item.ExistingFilmId.HasValue)
+                            {
+                                <a asp-action="Details" asp-route-id="@item.ExistingFilmId" class="btn btn-sm btn-outline-success"><i class="bi bi-check2"></i> Sitede var</a>
+                            }
+                            else
+                            {
+                                <form asp-action="TmdbQuickAdd" method="post" class="d-inline" data-busy-form>
+                                    <input type="hidden" name="tmdbId" value="@m.Id" />
+                                    <button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-lightning-charge"></i> Hızlı ekle</button>
+                                </form>
+                                <a asp-action="Create" asp-route-tmdbId="@m.Id" class="btn btn-sm btn-outline-info"><i class="bi bi-pencil"></i> Düzenle</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    <p class="small text-muted mt-4 mb-0">@TmdbClient.Attribution</p>
+}

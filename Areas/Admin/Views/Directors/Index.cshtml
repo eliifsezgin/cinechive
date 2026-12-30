@@ -1,0 +1,54 @@
+@model DirectorIndexViewModel
+@{
+    ViewData["Title"] = "Yönetmenler";
+    var sorts = new Dictionary<string, string> { ["name"] = "Ad (A-Z)", ["name_desc"] = "Ad (Z-A)", ["films_desc"] = "Film sayısı", ["birth"] = "Doğum yılı" };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <form method="get" asp-action="Index" class="d-flex gap-2">
+        <input type="search" name="q" value="@Model.Q" class="form-control" placeholder="Ad veya ülke ara..." maxlength="100" />
+        <select name="sort" class="form-select" style="max-width: 170px">
+            @foreach (var s in sorts)
+            {
+                <option value="@s.Key" selected="@((Model.Sort ?? "name") == s.Key)">@s.Value</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-accent"><i class="bi bi-search"></i></button>
+    </form>
+    <a class="btn btn-accent" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni yönetmen</a>
+</div>
+<div class="cc-card">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-person-video3"></i>Kayıt bulunamadı.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>#</th><th>Ad Soyad</th><th>Doğum Yılı</th><th>Ülke</th><th class="text-center">Film</th><th class="text-end">İşlemler</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Items)
+                    {
+                        <tr>
+                            <td class="text-muted small">@d.DirectorId</td>
+                            <td class="fw-bold">@d.FullName</td>
+                            <td>@(d.BirthYear?.ToString() ?? "—")</td>
+                            <td>@(d.Country ?? "—")</td>
+                            <td class="text-center"><a asp-controller="Films" asp-action="Index" asp-route-directorId="@d.DirectorId">@d.FilmCount</a></td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-info" asp-action="Edit" asp-route-id="@d.DirectorId" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
+                                        data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                        data-url="@Url.Action("Delete", new { id = d.DirectorId })"
+                                        data-text="@d.FullName yönetmenini silmek istediğinize emin misiniz?@(d.FilmCount > 0 ? $" (Uyarı: {d.FilmCount} filmi olduğu için silme engellenecek.)" : "")">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<small class="text-muted d-block mt-2">Toplam @Model.Items.Count yönetmen. Filmi olan yönetmen silinemez.</small>

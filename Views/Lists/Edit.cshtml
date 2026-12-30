@@ -1,0 +1,20 @@
+@model ListFormViewModel
+@{
+    ViewData["Title"] = "Listeyi Düzenle";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="cc-card p-4">
+            <h1 class="h4 mb-3"><i class="bi bi-pencil-square text-accent"></i> Listeyi düzenle</h1>
+            <form asp-action="Edit" asp-route-id="@Model.ListId" method="post" novalidate>
+                <input type="hidden" asp-for="ListId" />
+                <partial name="_ListForm" model="Model" />
+                <button type="submit" class="btn btn-accent"><i class="bi bi-save"></i> Güncelle</button>
+                <a asp-action="Details" asp-route-id="@Model.ListId" class="btn btn-outline-secondary">Vazgeç</a>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

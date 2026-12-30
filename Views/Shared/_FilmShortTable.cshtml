@@ -1,0 +1,47 @@
+@model PagedResult<FilmShortItem>
+@*
+    İzlenecekler ve Beğeniler sayfalarının ortak tablosu.
+    ViewData["RemoveAction"], ["RemoveController"], ["DateLabel"], ["RemoveText"] ile özelleştirilir.
+*@
+@{
+    string removeController = ViewData["RemoveController"] as string ?? "Watchlist";
+    string removeAction = ViewData["RemoveAction"] as string ?? "Remove";
+    string dateLabel = ViewData["DateLabel"] as string ?? "Eklenme";
+    string removeText = ViewData["RemoveText"] as string ?? "Çıkar";
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="cc-card">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-inbox"></i>Kayıt bulunamadı. <a asp-controller="Films" asp-action="Index">Filmlere göz at</a>.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th></th><th>Film</th><th class="d-none d-sm-table-cell">Yönetmen</th><th class="d-none d-md-table-cell">Süre</th><th>@dateLabel</th><th class="text-end">İşlemler</th></tr></thead>
+                <tbody>
+                    @foreach (var f in Model.Items)
+                    {
+                        <tr>
+                            <td style="width: 60px"><a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId"><partial name="_FilmPoster" model='new FilmPosterModel(f.Title, f.ReleaseYear, f.PosterUrl, "sm")' /></a></td>
+                            <td><a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId" class="fw-bold">@f.Title</a> <span class="text-muted small">(@f.ReleaseYear)</span></td>
+                            <td class="d-none d-sm-table-cell">@f.DirectorName</td>
+                            <td class="d-none d-md-table-cell">@UiFormat.Duration(f.DurationMinutes)</td>
+                            <td class="small text-muted">@UiFormat.Date(f.AddedAt)</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-accent" asp-controller="Diary" asp-action="Create" asp-route-filmId="@f.FilmId" title="Logla"><i class="bi bi-journal-plus"></i></a>
+                                <form asp-controller="@removeController" asp-action="@removeAction" method="post" class="d-inline">
+                                    <input type="hidden" name="filmId" value="@f.FilmId" />
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="@removeText"><i class="bi bi-x-lg"></i> @removeText</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pagination" model="Model" />

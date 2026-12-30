@@ -1,0 +1,184 @@
+﻿@model TonightViewModel
+@{
+    ViewData["Title"] = "Bu akşam ne izlesem?";
+    var i = Model.Input;
+    string returnUrl = Context.Request.Path + Context.Request.QueryString;
+    // "Başka öner": önceki atlananlar + şimdi gösterilenler atlanır
+    var shownIds = new List<int>();
+    if (Model.Pick != null) shownIds.Add(Model.Pick.FilmId);
+    shownIds.AddRange(Model.Alternatives.Select(a => a.FilmId));
+    string nextSkip = string.Join(",", (i.Skip ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Concat(shownIds.Select(x => x.ToString())).Distinct().TakeLast(30));
+    string? anotherUrl = Url.Action("Index", new { mood = i.Mood, length = i.Length, era = i.Era, source = i.Source, go = true, skip = nextSkip });
+    string? resetSkipUrl = Url.Action("Index", new { mood = i.Mood, length = i.Length, era = i.Era, source = i.Source, go = true });
+}
+
+<div class="tonight-hero cc-card p-4 mb-4">
+    <h1 class="h3 mb-1"><i class="bi bi-magic text-accent"></i> Bu akşam ne izlesem?</h1>
+    <p class="text-muted mb-3">Birkaç soruyu cevapla, senin için tek bir film seçelim.@(Model.IsAuthenticated ? " İzlediklerini, izleneceklerini ve sevdiğin türleri de hesaba katıyoruz." : " Giriş yaparsan izlediklerini eler, zevkine göre seçeriz.")</p>
+
+    <form method="get" asp-action="Index" class="tonight-form">
+        <input type="hidden" name="go" value="true" />
+        <div class="tonight-q">
+            <div class="tonight-q-title">Nasıl bir ruh hâlindesin?</div>
+            <div class="chip-group">
+                <input type="radio" class="btn-check" name="mood" id="mood_any" value="" checked="@(i.Mood == null)" />
+                <label class="chip" for="mood_any"><i class="bi bi-shuffle"></i> Fark etmez</label>
+                @foreach (var o in Model.Moods)
+                {
+                    <input type="radio" class="btn-check" name="mood" id="mood_@o.Value" value="@o.Value" checked="@(i.Mood == o.Value)" />
+                    <label class="chip" for="mood_@o.Value"><i class="bi @o.Icon"></i> @o.Label</label>
+                }
+            </div>
+        </div>
+        <div class="tonight-q">
+            <div class="tonight-q-title">Ne kadar vaktin var?</div>
+            <div class="chip-group">
+                <input type="radio" class="btn-check" name="length" id="length_any" value="" checked="@(i.Length == null)" />
+                <label class="chip" for="length_any"><i class="bi bi-infinity"></i> Fark etmez</label>
+                @foreach (var o in Model.Lengths)
+                {
+                    <input type="radio" class="btn-check" name="length" id="length_@o.Value" value="@o.Value" checked="@(i.Length == o.Value)" />
+                    <label class="chip" for="length_@o.Value"><i class="bi @o.Icon"></i> @o.Label</label>
+                }
+            </div>
+        </div>
+        <div class="tonight-q">
+            <div class="tonight-q-title">Hangi dönemden?</div>
+            <div class="chip-group">
+                <input type="radio" class="btn-check" name="era" id="era_any" value="" checked="@(i.Era == null)" />
+                <label class="chip" for="era_any"><i class="bi bi-calendar-range"></i> Fark etmez</label>
+                @foreach (var o in Model.Eras)
+                {
+                    <input type="radio" class="btn-check" name="era" id="era_@o.Value" value="@o.Value" checked="@(i.Era == o.Value)" />
+                    <label class="chip" for="era_@o.Value"><i class="bi @o.Icon"></i> @o.Label</label>
+                }
+            </div>
+        </div>
+        @if (Model.IsAuthenticated)
+        {
+            <div class="tonight-q">
+                <div class="tonight-q-title">Nereden seçelim?</div>
+                <div class="chip-group">
+                    @foreach (var o in Model.Sources)
+                    {
+                        <input type="radio" class="btn-check" name="source" id="source_@o.Value" value="@o.Value" checked="@(i.Source == o.Value)" />
+                        <label class="chip" for="source_@o.Value"><i class="bi @o.Icon"></i> @o.Label</label>
+                    }
+                </div>
+            </div>
+        }
+        <button type="submit" class="btn btn-accent btn-lg mt-2"><i class="bi bi-magic"></i> Film bul</button>
+    </form>
+</div>
+
+@if (i.Go)
+{
+    <div id="sonuc"></div>
+    @if (Model.Pick == null)
+    {
+        <div class="cc-card p-4 text-center">
+            <i class="bi bi-emoji-frown fs-1 text-muted"></i>
+            <h2 class="h5 mt-2">Bu kriterlere uyan film kalmadı</h2>
+            <p class="text-muted mb-3">
+                @if (!string.IsNullOrEmpty(i.Skip))
+                {
+                    <span>Uygun filmlerin hepsini gösterdik.</span>
+                }
+                else if (i.Source == "liste")
+                {
+                    <span>İzleneceklerinde bu kriterlere uyan film yok.</span>
+                }
+                else
+                {
+                    <span>Birkaç seçeneği "Fark etmez" yapmayı dene.</span>
+                }
+            </p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                @if (!string.IsNullOrEmpty(i.Skip))
+                {
+                    <a href="@resetSkipUrl#sonuc" class="btn btn-accent"><i class="bi bi-arrow-counterclockwise"></i> Baştan öner</a>
+                }
+                <a asp-action="Index" class="btn btn-outline-secondary">Soruları sıfırla</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        var p = Model.Pick;
+        <div class="cc-card tonight-pick p-3 p-md-4 mb-4">
+            <div class="row g-4 align-items-center">
+                <div class="col-5 col-md-3 mx-auto">
+                    <partial name="_FilmPoster" model='new FilmPosterModel(p.Title, p.ReleaseYear, p.PosterUrl, "lg")' />
+                </div>
+                <div class="col-md-9">
+                    <div class="small text-uppercase fw-bold text-accent mb-1"><i class="bi bi-stars"></i> Bu akşamın filmi</div>
+                    <h2 class="h3 mb-0">@p.Title <span class="text-muted fw-normal fs-5">@p.ReleaseYear</span></h2>
+                    @if (!string.IsNullOrEmpty(p.OriginalTitle) && p.OriginalTitle != p.Title)
+                    {
+                        <div class="text-muted fst-italic">@p.OriginalTitle</div>
+                    }
+                    <div class="small mt-1">@p.DirectorName · <i class="bi bi-clock"></i> @UiFormat.Duration(p.DurationMinutes) · @p.GenreNames</div>
+                    @if (!string.IsNullOrEmpty(p.Synopsis))
+                    {
+                        <p class="mt-2 mb-2 tonight-synopsis">@p.Synopsis</p>
+                    }
+                    <div class="tonight-reasons">
+                        <div class="small fw-bold mb-1">Neden bu film?</div>
+                        <ul class="mb-0">
+                            @foreach (var r in p.Reasons)
+                            {
+                                <li>@r</li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a asp-controller="Films" asp-action="Details" asp-route-id="@p.FilmId" class="btn btn-accent"><i class="bi bi-film"></i> Film sayfası</a>
+                        @if (Model.IsAuthenticated)
+                        {
+                            <a asp-controller="Diary" asp-action="Create" asp-route-filmId="@p.FilmId" class="btn btn-outline-light"><i class="bi bi-journal-plus"></i> İzledim, logla</a>
+                            @if (!p.InWatchlist)
+                            {
+                                <form asp-controller="Watchlist" asp-action="Add" method="post" class="d-inline">
+                                    <input type="hidden" name="filmId" value="@p.FilmId" />
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" class="btn btn-outline-info"><i class="bi bi-clock"></i> İzleneceklere ekle</button>
+                                </form>
+                            }
+                        }
+                        <a href="@anotherUrl#sonuc" class="btn btn-outline-secondary"><i class="bi bi-shuffle"></i> Başka öner</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.Alternatives.Count > 0)
+        {
+            <h2 class="cc-section-title">Ya da bunlar</h2>
+            <div class="row g-3 mb-4">
+                @foreach (var a in Model.Alternatives)
+                {
+                    <div class="col-12 col-md-4">
+                        <a asp-controller="Films" asp-action="Details" asp-route-id="@a.FilmId" class="cc-card p-2 d-flex gap-3 text-decoration-none similar-card h-100">
+                            <div style="width:70px" class="flex-shrink-0">
+                                <partial name="_FilmPoster" model='new FilmPosterModel(a.Title, a.ReleaseYear, a.PosterUrl, "sm")' />
+                            </div>
+                            <div class="min-w-0">
+                                <div class="fw-bold text-truncate">@a.Title</div>
+                                <div class="small text-muted">@a.ReleaseYear · @UiFormat.Duration(a.DurationMinutes)</div>
+                                <div class="small text-muted text-truncate">@a.GenreNames</div>
+                                @if (a.AvgRating.HasValue)
+                                {
+                                    <div class="small text-orange">★ @UiFormat.Rating(a.AvgRating)</div>
+                                }
+                                @if (a.InWatchlist)
+                                {
+                                    <span class="badge text-bg-info mt-1"><i class="bi bi-clock"></i> İzleneceklerinde</span>
+                                }
+                            </div>
+                        </a>
+                    </div>
+                }
+            </div>
+        }
+    }
+}

@@ -1,0 +1,108 @@
+@model AdminUserIndexViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+    var f = Model.Filter;
+    int me = User.GetUserId();
+    var sorts = new Dictionary<string, string>
+    {
+        ["created_desc"] = "Kayıt (yeni → eski)",
+        ["created"] = "Kayıt (eski → yeni)",
+        ["username"] = "Kullanıcı adı (A-Z)",
+        ["username_desc"] = "Kullanıcı adı (Z-A)",
+        ["lastlogin_desc"] = "Son giriş",
+        ["logs_desc"] = "Log sayısı"
+    };
+}
+<form method="get" asp-action="Index" class="cc-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small" for="q">Ara</label>
+            <input type="search" id="q" name="q" value="@f.Q" class="form-control" placeholder="Kullanıcı adı, e-posta, ad soyad..." maxlength="100" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="roleId">Rol</label>
+            <select id="roleId" name="roleId" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var r in Model.Roles)
+                {
+                    <option value="@r.RoleId" selected="@(f.RoleId == r.RoleId)">@r.RoleName</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="isActive">Durum</label>
+            <select id="isActive" name="isActive" class="form-select">
+                <option value="">Tümü</option>
+                <option value="true" selected="@(f.IsActive == true)">Aktif</option>
+                <option value="false" selected="@(f.IsActive == false)">Pasif</option>
+            </select>
+        </div>
+        <div class="col-8 col-md-2">
+            <label class="form-label small" for="sort">Sırala</label>
+            <select id="sort" name="sort" class="form-select">
+                @foreach (var s in sorts)
+                {
+                    <option value="@s.Key" selected="@((f.Sort ?? "created_desc") == s.Key)">@s.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-4 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-accent flex-grow-1"><i class="bi bi-funnel"></i> Filtrele</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="cc-card">
+    @if (Model.Result.Items.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-people"></i>Kayıt bulunamadı.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>Kullanıcı</th><th>E-posta</th><th>Rol</th><th>Durum</th><th class="text-center">Log</th><th>Kayıt</th><th>Son giriş</th><th class="text-end">İşlemler</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model.Result.Items)
+                    {
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@u.UserId" class="fw-bold">@u.Username</a><div class="small text-muted">@u.FullName</div></td>
+                            <td class="small">@u.Email</td>
+                            <td><span class="badge @(u.IsAdmin ? "text-bg-warning" : "text-bg-secondary")">@u.RoleName</span></td>
+                            <td>@if (u.IsActive) { <span class="badge text-bg-success">Aktif</span> } else { <span class="badge text-bg-danger">Pasif</span> }</td>
+                            <td class="text-center">@u.LogCount</td>
+                            <td class="small text-nowrap">@UiFormat.Date(u.CreatedAt)</td>
+                            <td class="small text-nowrap">@UiFormat.DateTimeShort(u.LastLoginAt)</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-light" asp-action="Details" asp-route-id="@u.UserId" title="Detay"><i class="bi bi-eye"></i></a>
+                                <a class="btn btn-sm btn-outline-info" asp-action="Edit" asp-route-id="@u.UserId" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                @if (u.UserId != me)
+                                {
+                                    <form asp-action="ToggleActive" asp-route-id="@u.UserId" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-warning" : "btn-outline-success")" title="@(u.IsActive ? "Pasifleştir" : "Aktifleştir")">
+                                            <i class="bi @(u.IsActive ? "bi-person-dash" : "bi-person-check")"></i>
+                                        </button>
+                                    </form>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
+                                            data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                            data-url="@Url.Action("Delete", new { id = u.UserId })"
+                                            data-text="@u.Username kullanıcısını silmek istediğinize emin misiniz? Kullanıcının @u.LogCount logu, watchlist, beğeni ve listeleri de silinecek.">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-dark" title="Kendi hesabınız">Siz</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pagination" model="Model.Result" />

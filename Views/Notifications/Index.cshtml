@@ -1,0 +1,102 @@
+@model NotificationsViewModel
+@{
+    ViewData["Title"] = "Bildirimler";
+    var items = Model.Result.Items;
+    bool anyRead = items.Any(n => n.IsRead);
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-bell text-accent"></i> Bildirimler</h1>
+    <div class="d-flex align-items-center gap-2">
+        @if (Model.UnreadCount > 0)
+        {
+            <span class="badge rounded-pill text-bg-success">@Model.UnreadCount yeni</span>
+        }
+        @if (anyRead)
+        {
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                    data-url="@Url.Action("ClearRead")" data-text="Okunmuş bildirimler silinsin mi? Yeni bildirimler kalır." data-button="Evet, temizle">
+                <i class="bi bi-trash"></i> Okunmuşları temizle
+            </button>
+        }
+    </div>
+</div>
+
+@if (items.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-bell-slash"></i>
+        Henüz bildirimin yok. Biri seni takip ettiğinde, logunu beğendiğinde ya da yorum yaptığında burada görünecek.
+        <div class="mt-2"><a asp-controller="Social" asp-action="Feed" class="btn btn-sm btn-accent">Akışa git</a></div>
+    </div>
+}
+else
+{
+    <div class="cc-card notif-list">
+        @foreach (var n in items)
+        {
+            string url = n.Type == 1
+                ? Url.Action("Profile", "Members", new { username = n.ActorUsername })!
+                : n.Type == 8 ? Url.Action("Film", "Chat", new { id = n.ChatFilmId })! + "#m" + n.MessageId
+                : n.Type >= 4 ? Url.Action("Details", "Party", new { id = n.PartyId })!
+                : Url.Action("Log", "Social", new { id = n.LogId })! + (n.Type == 3 ? "#yorumlar" : "");
+            <div class="notif-item @(n.IsRead ? "" : "unread")">
+                <a asp-controller="Members" asp-action="Profile" asp-route-username="@n.ActorUsername" class="text-decoration-none" title="@n.ActorFullName">
+                    <span class="avatar">@UiFormat.Initials(n.ActorFullName)</span>
+                </a>
+                <span class="notif-type t@(n.Type)">
+                    <i class="bi @(n.Type == 1 ? "bi-person-plus-fill" : n.Type == 2 ? "bi-heart-fill" : n.Type == 3 ? "bi-chat-fill" : n.Type == 8 ? "bi-reply-fill" : n.Type == 5 ? "bi-trophy-fill" : n.Type == 6 ? "bi-x-lg" : "bi-people-fill")"></i>
+                </span>
+                <div class="min-w-0 flex-grow-1">
+                    <a href="@url" class="notif-text text-decoration-none">
+                        <strong>@n.ActorUsername</strong>
+                        @switch (n.Type)
+                        {
+                            case 1:
+                                <span>seni takip etmeye başladı.</span>
+                                break;
+                            case 2:
+                                <span><strong>@(n.FilmTitle ?? "bir film")</strong> logunu beğendi.</span>
+                                break;
+                            case 4:
+                                <span>seni <strong>@n.PartyTitle</strong> film gecesine davet etti.</span>
+                                break;
+                            case 5:
+                                <span><strong>@n.PartyTitle</strong> için kazanan filmi duyurdu: <strong>@n.FilmTitle</strong></span>
+                                break;
+                            case 6:
+                                <span><strong>@n.PartyTitle</strong> film gecesini iptal etti.</span>
+                                break;
+                            case 7:
+                                <span><strong>@n.PartyTitle</strong> film gecene katılıyor.</span>
+                                break;
+                            case 8:
+                                <span><strong>@n.FilmTitle</strong> sohbetinde mesajına yanıt verdi.</span>
+                                break;
+                            default:
+                                <span><strong>@(n.FilmTitle ?? "bir film")</strong> loguna yorum yaptı:</span>
+                                break;
+                        }
+                    </a>
+                    @if (n.Type == 3 && !string.IsNullOrEmpty(n.CommentText))
+                    {
+                        <div class="notif-quote">“@(n.CommentText.Length > 140 ? n.CommentText[..140] + "…" : n.CommentText)”</div>
+                    }
+                    <div class="small text-muted" title="@n.CreatedAt.ToString("dd.MM.yyyy HH:mm")">@UiFormat.TimeAgo(n.CreatedAt)</div>
+                </div>
+                @if (n.Type == 1 && !n.FollowsBack)
+                {
+                    <form asp-controller="Social" asp-action="Follow" method="post" class="flex-shrink-0">
+                        <input type="hidden" name="username" value="@n.ActorUsername" />
+                        <input type="hidden" name="returnUrl" value="@Url.Action("Index", new { page = Model.Result.Page })" />
+                        <button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-person-plus"></i> Geri takip et</button>
+                    </form>
+                }
+                else if (n.Type == 1)
+                {
+                    <span class="small text-muted flex-shrink-0"><i class="bi bi-check2"></i> Takip ediyorsun</span>
+                }
+            </div>
+        }
+    </div>
+    <partial name="_Pagination" model="Model.Result" />
+}

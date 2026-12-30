@@ -1,0 +1,34 @@
+/* =====================================================================
+   Cinechive - Yönetim Paneli teması (mor/amber aksan, sol yan menü)
+   ===================================================================== */
+:root {
+    --cc-accent: #b28dff;
+    --cc-admin-amber: #ffc857;
+}
+body.admin-body { background: #0b0f1a; display: block; }
+.admin-wrapper { display: flex; min-height: 100vh; }
+.admin-sidebar { width: 250px; flex-shrink: 0; background: #10152a; border-right: 1px solid var(--cc-border); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.admin-sidebar .cc-logo .cine { color: var(--cc-accent); }
+.admin-sidebar .admin-badge { font-size: .65rem; letter-spacing: 2px; text-transform: uppercase; color: var(--cc-admin-amber); }
+.admin-sidebar .nav-link { color: var(--cc-muted); border-radius: .5rem; padding: .55rem .8rem; font-weight: 600; display: flex; align-items: center; gap: .6rem; }
+.admin-sidebar .nav-link:hover { background: #1a2140; color: var(--cc-text); }
+.admin-sidebar .nav-link.active { background: rgba(178, 141, 255, .15); color: var(--cc-accent); }
+.admin-sidebar .nav-section { font-size: .68rem; text-transform: uppercase; letter-spacing: 1.5px; color: #5d6884; padding: 1rem .8rem .3rem; }
+.admin-main { flex: 1; min-width: 0; }
+.admin-topbar { background: #10152a; border-bottom: 1px solid var(--cc-border); padding: .75rem 1.5rem; display: flex; align-items: center; justify-content: space-between; }
+.admin-topbar h1 { font-size: 1.15rem; margin: 0; font-weight: 700; }
+.admin-topbar h1 .bi { color: var(--cc-accent); }
+.admin-content { padding: 1.5rem; }
+.btn-accent { background: var(--cc-accent); border-color: var(--cc-accent); color: #1b0f33; }
+.btn-accent:hover, .btn-accent:focus { background: #c7adff; border-color: #c7adff; color: #1b0f33; }
+.stat-tile { border-left: 3px solid var(--cc-accent); }
+.stat-tile.amber { border-left-color: var(--cc-admin-amber); }
+.stat-tile.green { border-left-color: var(--cc-green); }
+.stat-tile.blue { border-left-color: var(--cc-blue); }
+.stat-tile.red { border-left-color: var(--cc-red); }
+.hbar > span { background: linear-gradient(90deg, var(--cc-accent), var(--cc-admin-amber)); }
+.pagination .page-item.active .page-link { color: #1b0f33; }
+@media (max-width: 991.98px) {
+    .admin-wrapper { flex-direction: column; }
+    .admin-sidebar { width: 100%; height: auto; position: relative; }
+}

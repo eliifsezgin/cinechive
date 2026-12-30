@@ -1,0 +1,35 @@
+@model FilmDeleteViewModel
+@{
+    ViewData["Title"] = "Film Sil";
+    var film = Model.Film;
+    int total = Model.LogCount + Model.WatchlistCount + Model.LikeCount + Model.ListItemCount;
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="cc-card p-4 border-danger">
+            <h2 class="h4 text-danger"><i class="bi bi-exclamation-octagon"></i> Silme onayı</h2>
+            <p class="fs-5 mb-2"><strong>@film.Title</strong> (@film.ReleaseYear) — @film.DirectorName</p>
+            @if (total > 0)
+            {
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    Bu filmin <strong>@Model.LogCount logu</strong>, <strong>@Model.WatchlistCount watchlist kaydı</strong>,
+                    <strong>@Model.LikeCount beğenisi</strong> ve <strong>@Model.ListItemCount liste öğesi</strong> de silinecek (ON DELETE CASCADE).
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">Bu filme bağlı log, watchlist, beğeni veya liste kaydı yok.</div>
+            }
+            <p class="text-muted">Bu işlem geri alınamaz. Devam etmek istiyor musunuz?</p>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                        data-url="@Url.Action("Delete", new { id = film.FilmId })"
+                        data-text="&quot;@film.Title&quot; filmini ve ilişkili @total kaydı kalıcı olarak silmek üzeresiniz. Son kez onaylıyor musunuz?">
+                    <i class="bi bi-trash"></i> Evet, filmi sil
+                </button>
+                <a asp-action="Details" asp-route-id="@film.FilmId" class="btn btn-outline-secondary">Vazgeç</a>
+            </div>
+        </div>
+    </div>
+</div>

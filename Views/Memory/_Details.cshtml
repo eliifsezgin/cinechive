@@ -1,0 +1,16 @@
+@model LogMemory
+@{
+    var mood = Mood.Find(Model.Mood);
+}
+@if (Model.Company != null || Model.Place != null || mood != null)
+{
+    <div class="small d-flex flex-wrap column-gap-3 mt-1">
+        @if (Model.Company != null) { <span><i class="bi bi-people"></i> @Model.Company</span> }
+        @if (Model.Place != null) { <span><i class="bi bi-geo-alt"></i> @Model.Place</span> }
+        @if (mood != null) { <span><i class="bi @mood.Icon"></i> @mood.Name</span> }
+    </div>
+}
+@if (Model.Note != null)
+{
+    <p class="memory-note mb-0 mt-1">@Model.Note</p>
+}

@@ -1,0 +1,3 @@
+@model decimal?
+@* Saf CSS yıldız gösterimi: dolu katmanın genişliği puan/5 yüzdesi *@
+<span class="stars" title="@UiFormat.Rating(Model) / 5" aria-label="@UiFormat.Rating(Model) yıldız"><span class="stars-fill" style="width: @UiFormat.StarPercent(Model)%"></span></span>

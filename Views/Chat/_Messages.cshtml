@@ -1,0 +1,42 @@
+@model List<ChatMessage>
+@foreach (var m in Model)
+{
+    <article class="chat-msg @(m.IsMine ? "mine" : "")" id="m@(m.MessageId)" data-message-id="@m.MessageId">
+        <span class="avatar avatar-sm">@UiFormat.Initials(m.FullName)</span>
+        <div class="chat-bubble">
+            <div class="d-flex flex-wrap align-items-center gap-2 small">
+                <a asp-controller="Members" asp-action="Profile" asp-route-username="@m.Username" class="fw-bold">@m.Username</a>
+                @if (m.AuthorRating.HasValue)
+                {
+                    <span class="text-orange" title="Bu filme verdiği puan">★ @UiFormat.Rating(m.AuthorRating)</span>
+                }
+                <time class="text-muted" datetime="@m.CreatedAt.ToString("s")" title="@UiFormat.DateTimeShort(m.CreatedAt)">@UiFormat.TimeAgo(m.CreatedAt)</time>
+            </div>
+            @if (m.ReplyToId.HasValue)
+            {
+                <div class="chat-quote">
+                    @if (m.ReplyUsername != null)
+                    {
+                        <strong>@m.ReplyUsername</strong> <span>@m.ReplyText</span>
+                    }
+                    else
+                    {
+                        <em>Yanıtlanan mesaj silinmiş.</em>
+                    }
+                </div>
+            }
+            <p class="mb-0 chat-text">@m.Text</p>
+            <div class="chat-actions">
+                @if (m.CanReply)
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0" data-reply="@m.MessageId" data-reply-name="@m.Username">Yanıtla</button>
+                }
+                @if (m.CanDelete)
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0 text-danger" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                            data-url="@Url.Action("Delete", "Chat", new { id = m.MessageId })" data-text="Bu mesaj silinsin mi?" data-button="Evet, sil">Sil</button>
+                }
+            </div>
+        </div>
+    </article>
+}

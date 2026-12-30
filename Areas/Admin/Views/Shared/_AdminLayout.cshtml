@@ -1,0 +1,62 @@
+@inject TmdbClient Tmdb
+@{
+    string controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string Active(string c) => string.Equals(controller, c, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="dark">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string t ? t + " · " : "")Yönetim Paneli · Cinechive</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <div class="admin-wrapper">
+        <aside class="admin-sidebar p-3">
+            <a class="d-block mb-1" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><partial name="_Logo" /></a>
+            <div class="admin-badge mb-3"><i class="bi bi-shield-lock-fill"></i> Yönetim Paneli</div>
+            <nav class="nav flex-column">
+                <div class="nav-section">Genel</div>
+                <a class="nav-link @Active("Dashboard")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+                <div class="nav-section">Kullanıcılar</div>
+                <a class="nav-link @Active("Users")" asp-area="Admin" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Kullanıcı Yönetimi</a>
+                <div class="nav-section">İçerik</div>
+                <a class="nav-link @Active("Films")" asp-area="Admin" asp-controller="Films" asp-action="Index"><i class="bi bi-film"></i> Filmler</a>
+                <a class="nav-link @Active("Directors")" asp-area="Admin" asp-controller="Directors" asp-action="Index"><i class="bi bi-person-video3"></i> Yönetmenler</a>
+                <a class="nav-link @Active("Genres")" asp-area="Admin" asp-controller="Genres" asp-action="Index"><i class="bi bi-tags"></i> Türler</a>
+                <a class="nav-link @Active("Reviews")" asp-area="Admin" asp-controller="Reviews" asp-action="Index"><i class="bi bi-chat-square-quote"></i> İnceleme Moderasyonu</a>
+                <div class="nav-section">Site</div>
+                <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index"><i class="bi bi-box-arrow-up-right"></i> Siteye dön</a>
+            </nav>
+        </aside>
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <h1><i class="bi bi-shield-lock"></i> Yönetim Paneli <span class="text-muted fw-normal">/ @ViewData["Title"]</span></h1>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="small text-muted"><i class="bi bi-person-badge"></i> @User.GetUsername() <span class="badge text-bg-warning">Admin</span></span>
+                    <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-box-arrow-right"></i> Çıkış</button>
+                    </form>
+                </div>
+            </header>
+            <main class="admin-content">
+                <partial name="_Alerts" />
+                @RenderBody()
+                @if (Tmdb.IsConfigured)
+                {
+                    <footer class="small text-muted mt-4">@TmdbClient.Attribution</footer>
+                }
+            </main>
+        </div>
+    </div>
+    <partial name="_DeleteModal" />
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

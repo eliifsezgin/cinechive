@@ -1,0 +1,35 @@
+@model FollowListViewModel
+@{
+    var u = Model.User;
+    string baslik = Model.ShowFollowers ? "Takipçiler" : "Takip edilenler";
+    ViewData["Title"] = u.Username + " · " + baslik;
+}
+<div class="mb-3">
+    <a asp-controller="Members" asp-action="Profile" asp-route-username="@u.Username" class="small"><i class="bi bi-arrow-left"></i> @u.FullName profiline dön</a>
+    <h1 class="h3 mt-1">@baslik <span class="text-muted fs-5">(@Model.Users.Count)</span></h1>
+    <ul class="nav nav-pills small">
+        <li class="nav-item"><a class="nav-link @(Model.ShowFollowers ? "active" : "")" asp-action="Followers" asp-route-username="@u.Username">Takipçiler</a></li>
+        <li class="nav-item"><a class="nav-link @(!Model.ShowFollowers ? "active" : "")" asp-action="Following" asp-route-username="@u.Username">Takip edilenler</a></li>
+    </ul>
+</div>
+@if (Model.Users.Count == 0)
+{
+    <div class="cc-card empty-state"><i class="bi bi-people"></i>Kayıt bulunamadı.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 g-2">
+        @foreach (var f in Model.Users)
+        {
+            <div class="col">
+                <a asp-controller="Members" asp-action="Profile" asp-route-username="@f.Username" class="cc-card d-flex align-items-center gap-2 p-2 text-decoration-none">
+                    <span class="avatar">@UiFormat.Initials(f.FullName)</span>
+                    <div class="min-w-0">
+                        <div class="fw-bold text-truncate">@f.FullName</div>
+                        <small class="text-muted">@@@f.Username · @UiFormat.Date(f.FollowedAt)</small>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+}

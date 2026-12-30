@@ -1,0 +1,43 @@
+@model PartyFormViewModel
+@{
+    ViewData["Title"] = "Film gecesi kur";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-3"><i class="bi bi-people-fill text-accent"></i> Film gecesi kur</h1>
+        <form asp-action="Create" method="post" class="cc-card p-4" novalidate>
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" maxlength="100" />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="EventDate" class="form-label"></label>
+                <input asp-for="EventDate" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" style="max-width: 16rem" />
+                <span asp-validation-for="EventDate" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Note" class="form-label"></label>
+                <textarea asp-for="Note" class="form-control" rows="2" maxlength="300" placeholder="Nerede buluşuyoruz, kim ne getiriyor?"></textarea>
+                <span asp-validation-for="Note" class="text-danger small"></span>
+            </div>
+            <fieldset class="mb-4">
+                <legend class="form-label fs-6">Kimleri davet ediyorsun?</legend>
+                @if (Model.Candidates.Count == 0)
+                {
+                    <div class="small text-muted">Takip ettiğin ya da seni takip eden kimse yok. Geceyi şimdi kurup sonra davet edebilirsin. <a asp-controller="Social" asp-action="Feed">Kişi önerilerine bak</a></div>
+                }
+                else
+                {
+                    <partial name="_InviteList" model="Model" />
+                }
+                <span asp-validation-for="Invitees" class="text-danger small"></span>
+            </fieldset>
+            <button type="submit" class="btn btn-accent"><i class="bi bi-check-lg"></i> Geceyi kur</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

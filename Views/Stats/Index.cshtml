@@ -1,0 +1,295 @@
+﻿@model InsightsViewModel
+@{
+    ViewData["Title"] = "İstatistiklerim";
+    var s = Model.Summary;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    string[] monthNames = Enumerable.Range(1, 12).Select(m => tr.DateTimeFormat.GetAbbreviatedMonthName(m)).ToArray();
+    int maxMonth = Math.Max(1, Model.Monthly.Max());
+    int maxDist = Math.Max(1, Model.RatingDistribution.Count == 0 ? 1 : Model.RatingDistribution.Values.Max());
+    // En hareketli ay yalnızca diğerlerinden ayrışıyorsa (tek ay en yüksekse ve en az 2 log varsa) vurgulanır
+    int bestMonthIndex = Array.IndexOf(Model.Monthly, Model.Monthly.Max());
+    bool hasBestMonth = Model.Monthly.Max() >= 2 && Model.Monthly.Count(c => c == Model.Monthly.Max()) == 1;
+    int earned = Model.Badges.Count(b => b.Earned);
+    int goalPercent = Model.GoalTarget is > 0 ? Math.Min(100, s.Logs * 100 / Model.GoalTarget.Value) : 0;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-bar-chart-line text-accent"></i> İstatistiklerim</h1>
+    <form method="get" asp-action="Index" class="d-flex align-items-center gap-2">
+        <label for="year" class="small text-muted">Yıl</label>
+        <select id="year" name="year" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+            @foreach (int y in Model.Years)
+            {
+                <option value="@y" selected="@(y == Model.Year)">@y</option>
+            }
+        </select>
+        <noscript><button class="btn btn-sm btn-accent" type="submit">Göster</button></noscript>
+    </form>
+</div>
+
+@if (s.Logs > 0)
+{
+    <a asp-action="Wrapped" asp-route-year="@Model.Year" class="cc-card wrapped-teaser p-3 mb-3 d-flex align-items-center gap-3 text-decoration-none similar-card">
+        <i class="bi bi-stars fs-2 text-accent"></i>
+        <div class="flex-grow-1">
+            <div class="fw-bold">@Model.Year Cinechive Özetin hazır</div>
+            <div class="small text-muted">Hikâye boyutunda 7 kart: indir, Instagram'da paylaş.</div>
+        </div>
+        <i class="bi bi-chevron-right"></i>
+    </a>
+}
+
+@* ---------- Yıllık özet ---------- *@
+<div class="cc-card p-4 mb-4 year-hero">
+    <div class="small text-uppercase text-muted fw-bold mb-1">@Model.Year yılı özeti</div>
+    @if (s.Logs == 0)
+    {
+        <div class="empty-state mb-0"><i class="bi bi-camera-reels"></i>@Model.Year yılında henüz log yok. <a asp-controller="Diary" asp-action="Create">İlk filmini logla</a>.</div>
+    }
+    else
+    {
+        <div class="fs-5 mb-3">
+            Bu yıl <strong class="text-accent">@s.DistinctFilms film</strong> izledin, ekran başında <strong>@s.Hours.ToString("0.#", tr) saat</strong> geçirdin.
+            @if (Model.TopGenres.Count > 0)
+            {
+                <span>En sevdiğin tür <strong>@Model.TopGenres[0].Name</strong>@(Model.TopDirectors.Count > 0 ? "," : ".")</span>
+            }
+            @if (Model.TopDirectors.Count > 0)
+            {
+                <span>en çok izlediğin yönetmen <strong>@Model.TopDirectors[0].Name</strong>.</span>
+            }
+        </div>
+        <div class="row g-3">
+            <div class="col-6 col-md-2"><div class="stat-tile text-center"><div class="stat-value">@s.Logs</div><div class="stat-label">Log</div></div></div>
+            <div class="col-6 col-md-2"><div class="stat-tile text-center"><div class="stat-value">@s.DistinctFilms</div><div class="stat-label">Farklı film</div></div></div>
+            <div class="col-6 col-md-2"><div class="stat-tile text-center"><div class="stat-value">@s.Hours.ToString("0.#", tr)</div><div class="stat-label">Saat</div></div></div>
+            <div class="col-6 col-md-2"><div class="stat-tile text-center"><div class="stat-value text-orange">@UiFormat.Rating(s.AvgRating)</div><div class="stat-label">Ort. puan</div></div></div>
+            <div class="col-6 col-md-2"><div class="stat-tile text-center"><div class="stat-value">@s.Reviews</div><div class="stat-label">İnceleme</div></div></div>
+            <div class="col-6 col-md-2"><div class="stat-tile text-center"><div class="stat-value">@s.Rewatches</div><div class="stat-label">Tekrar izleme</div></div></div>
+        </div>
+    }
+</div>
+
+@* ---------- Tüm zamanlar ---------- *@
+@if (Model.AllTime.TotalLogs > 0)
+{
+    int maxAll = Math.Max(1, Model.AllTimeGenres.Select(g => g.Count).DefaultIfEmpty(1).Max());
+    <div class="cc-card p-4 mb-4">
+        <h2 class="cc-section-title"><i class="bi bi-infinity"></i> Tüm zamanlar</h2>
+        <p class="mb-3">Toplam <strong class="text-accent">@Model.AllTime.DistinctFilms farklı film</strong>, @Model.AllTime.TotalLogs log, <strong>@Model.AllTime.TotalHours.ToString("0.#", tr) saat</strong>; ortalama puanın <strong class="text-orange">@UiFormat.Rating(Model.AllTime.AvgRating)</strong>.</p>
+        <details>
+            <summary class="small">En yüksek puanlıların ve tür dağılımın</summary>
+            <div class="row g-4 mt-1">
+                <div class="col-md-6">
+                    @foreach (var f in Model.AllTimeTopRated)
+                    {
+                        <div class="d-flex align-items-center gap-2 py-1">
+                            <a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId" class="flex-grow-1 text-truncate">@f.Title <span class="text-muted small">(@f.ReleaseYear)</span></a>
+                            <span class="text-orange fw-bold">@UiFormat.Rating(f.AvgRating)</span>
+                        </div>
+                    }
+                </div>
+                <div class="col-md-6">
+                    @foreach (var g in Model.AllTimeGenres.Take(8))
+                    {
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between small"><span>@g.GenreName</span><span class="text-muted">@g.Count</span></div>
+                            <div class="hbar"><span style="width: @UiFormat.Percent(g.Count * 100.0 / maxAll)%"></span></div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </details>
+    </div>
+}
+
+@* ---------- Hedef ---------- *@
+<div class="cc-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="cc-section-title mb-0"><i class="bi bi-bullseye"></i> @Model.Year hedefi</h2>
+        @if (Model.GoalTarget.HasValue)
+        {
+            <span class="fw-bold">@s.Logs / @Model.GoalTarget film</span>
+        }
+    </div>
+    @if (Model.GoalTarget.HasValue)
+    {
+        <div class="progress goal-progress mt-3" role="progressbar" aria-label="Hedef ilerlemesi" aria-valuenow="@goalPercent" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar @(goalPercent >= 100 ? "bg-success" : "bg-accent")" style="width: @goalPercent%">@goalPercent%</div>
+        </div>
+        <div class="small text-muted mt-2">
+            @if (goalPercent >= 100)
+            {
+                <span class="text-success"><i class="bi bi-check-circle-fill"></i> Tebrikler, hedefini tamamladın!</span>
+            }
+            else if (Model.IsCurrentYear)
+            {
+                int left = Model.GoalTarget.Value - s.Logs;
+                int daysLeft = (new DateTime(Model.Year, 12, 31) - DateTime.Today).Days + 1;
+                <span>Hedefe @left film kaldı · yılın bitmesine @daysLeft gün var.</span>
+            }
+            else
+            {
+                <span>Bu yıl hedefe ulaşılamadı.</span>
+            }
+        </div>
+    }
+    else if (!Model.IsCurrentYear)
+    {
+        <div class="small text-muted mt-2">Bu yıl için hedef belirlenmemişti.</div>
+    }
+    @if (Model.IsCurrentYear)
+    {
+        <form asp-action="SetGoal" method="post" class="row g-2 align-items-end mt-2" novalidate>
+            <div class="col-auto">
+                <label asp-for="Goal.TargetCount" class="form-label small"></label>
+                <input asp-for="Goal.TargetCount" class="form-control" min="1" max="1000" style="max-width: 10rem" />
+                <span asp-validation-for="Goal.TargetCount"></span>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-accent"><i class="bi bi-save"></i> @(Model.GoalTarget.HasValue ? "Hedefi güncelle" : "Hedef koy")</button>
+            </div>
+            @if (Model.GoalTarget.HasValue)
+            {
+                <div class="col-auto">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                            data-url="@Url.Action("DeleteGoal")" data-text="@Model.Year hedefin kaldırılsın mı?" data-button="Evet, kaldır">Kaldır</button>
+                </div>
+            }
+        </form>
+    }
+</div>
+
+@if (s.Logs > 0)
+{
+    @* Etkileşimli grafikler: JS /Stats/Chart verisiyle aşağıdaki [data-chart] alanlarını SVG grafiklerle değiştirir.
+       JS çalışmazsa sunucuda çizilen sade grafikler görünmeye devam eder. *@
+    <div id="statsCharts" data-year="@Model.Year" data-chart-url="@Url.Action("Chart")" data-slice-url="@Url.Action("Slice")"></div>
+
+    @* ---------- Aylık grafik ---------- *@
+    <div class="cc-card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="cc-section-title mb-0"><i class="bi bi-calendar3"></i> Ay ay izlediklerin</h2>
+            <div data-chart-controls="months"></div>
+        </div>
+        <div data-chart="months">
+        <div class="month-chart" role="img" aria-label="@Model.Year yılında aylara göre log sayıları">
+            @for (int i = 0; i < 12; i++)
+            {
+                int c = Model.Monthly[i];
+                <div class="month-col" title="@monthNames[i]: @c log">
+                    <span class="month-count">@(c > 0 ? c.ToString() : "")</span>
+                    <div class="month-bar @(hasBestMonth && i == bestMonthIndex ? "best" : "")" style="height: @UiFormat.Percent(c * 100.0 / maxMonth)%"></div>
+                    <span class="month-label">@monthNames[i]</span>
+                </div>
+            }
+        </div>
+        </div>
+        <div class="small text-muted mt-2">
+            @if (hasBestMonth)
+            {
+                <span>En hareketli ay: <strong>@tr.DateTimeFormat.GetMonthName(bestMonthIndex + 1)</strong> (@Model.Monthly[bestMonthIndex] log) ·</span>
+            }
+            @s.ActiveDays farklı günde film izledin.
+            <span class="chart-hint d-none" data-chart-hint><i class="bi bi-hand-index"></i> Bir aya tıkla, o ay izlediklerini gör.</span>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="cc-card p-4 h-100">
+                <h2 class="cc-section-title"><i class="bi bi-tags"></i> En çok izlenen türler</h2>
+                @{ int maxG = Math.Max(1, Model.TopGenres.Select(g => g.Count).DefaultIfEmpty(1).Max()); }
+                <div data-chart="genres">
+                @foreach (var g in Model.TopGenres)
+                {
+                    <div class="rank-row">
+                        <div class="d-flex justify-content-between small"><a asp-controller="Films" asp-action="Index" asp-route-genreId="@g.Id" class="fw-bold">@g.Name</a><span class="text-muted">@g.Count log · ★ @UiFormat.Rating(g.AvgRating)</span></div>
+                        <div class="rank-bar"><span style="width: @UiFormat.Percent(g.Count * 100.0 / maxG)%"></span></div>
+                    </div>
+                }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="cc-card p-4 h-100">
+                <h2 class="cc-section-title"><i class="bi bi-camera-reels"></i> En çok izlenen yönetmenler</h2>
+                @{ int maxD = Math.Max(1, Model.TopDirectors.Select(d => d.Count).DefaultIfEmpty(1).Max()); }
+                @foreach (var d in Model.TopDirectors)
+                {
+                    <div class="rank-row">
+                        <div class="d-flex justify-content-between small"><span class="fw-bold">@d.Name</span><span class="text-muted">@d.Count log · ★ @UiFormat.Rating(d.AvgRating)</span></div>
+                        <div class="rank-bar director"><span style="width: @UiFormat.Percent(d.Count * 100.0 / maxD)%"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="cc-card p-4 h-100">
+                <h2 class="cc-section-title"><i class="bi bi-star"></i> Yılın en yüksek puanlıları</h2>
+                <div class="row g-3">
+                    @foreach (var f in Model.TopRated)
+                    {
+                        <div class="col-4 col-md-2 col-lg-4 col-xl-2">
+                            <a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId" class="text-decoration-none d-block similar-card" title="@f.Title (@f.ReleaseYear)">
+                                <partial name="_FilmPoster" model='new FilmPosterModel(f.Title, f.ReleaseYear, f.PosterUrl, "md")' />
+                                <div class="small text-orange text-center mt-1">★ @UiFormat.Rating(f.Rating)</div>
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="cc-card p-4 h-100">
+                <h2 class="cc-section-title"><i class="bi bi-bar-chart"></i> Puan dağılımın</h2>
+                <div data-chart="ratings">
+                <div class="dist-bars mt-2">
+                    @foreach (var kv in Model.RatingDistribution)
+                    {
+                        <div class="bar" title="@UiFormat.Rating(kv.Key) yıldız: @kv.Value log"><span style="height: @UiFormat.Percent(kv.Value * 100.0 / maxDist)%"></span></div>
+                    }
+                </div>
+                <div class="d-flex justify-content-between small text-muted mt-1"><span>½ ★</span><span>★★★★★</span></div>
+                </div>
+                <ul class="list-unstyled small mt-3 mb-0 year-facts">
+                    @if (Model.FirstFilm != null)
+                    {
+                        <li><i class="bi bi-skip-start"></i> Yılın ilk filmi: <a asp-controller="Films" asp-action="Details" asp-route-id="@Model.FirstFilm.FilmId">@Model.FirstFilm.Title</a> <span class="text-muted">(@UiFormat.Date(Model.FirstFilm.WatchedDate))</span></li>
+                    }
+                    @if (Model.LastFilm != null)
+                    {
+                        <li><i class="bi bi-skip-end"></i> Son izlediğin: <a asp-controller="Films" asp-action="Details" asp-route-id="@Model.LastFilm.FilmId">@Model.LastFilm.Title</a> <span class="text-muted">(@UiFormat.Date(Model.LastFilm.WatchedDate))</span></li>
+                    }
+                    @if (Model.LongestFilm != null)
+                    {
+                        <li><i class="bi bi-hourglass"></i> En uzun film: <a asp-controller="Films" asp-action="Details" asp-route-id="@Model.LongestFilm.FilmId">@Model.LongestFilm.Title</a> <span class="text-muted">(@UiFormat.Duration(Model.LongestFilm.DurationMinutes))</span></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+}
+
+@* ---------- Rozetler ---------- *@
+<div class="cc-card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="cc-section-title mb-0"><i class="bi bi-award"></i> Rozetler</h2>
+        <span class="small text-muted">@earned / @Model.Badges.Count kazanıldı · tüm zamanlar</span>
+    </div>
+    <div class="row g-3 mt-1">
+        @foreach (var b in Model.Badges.OrderByDescending(b => b.Earned).ThenByDescending(b => b.Percent))
+        {
+            <div class="col-6 col-md-4 col-xl-3">
+                <partial name="_Badge" model="b" />
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/stats-charts.js" asp-append-version="true"></script>
+}

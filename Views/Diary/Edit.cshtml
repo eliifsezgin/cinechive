@@ -1,0 +1,27 @@
+@model DiaryFormViewModel
+@{
+    ViewData["Title"] = "Logu Düzenle";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="cc-card p-4">
+            <h1 class="h4 mb-3"><i class="bi bi-pencil-square text-accent"></i> Logu düzenle</h1>
+            <form asp-action="Edit" asp-route-id="@Model.LogId" method="post" novalidate>
+                <input type="hidden" asp-for="LogId" />
+                <partial name="_LogForm" model="Model" />
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-accent"><i class="bi bi-save"></i> Güncelle</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+                    <button type="button" class="btn btn-outline-danger ms-auto" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                            data-url="@Url.Action("Delete", new { id = Model.LogId })"
+                            data-text="&quot;@Model.FilmTitle&quot; logunu silmek istediğinize emin misiniz?">
+                        <i class="bi bi-trash"></i> Sil
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

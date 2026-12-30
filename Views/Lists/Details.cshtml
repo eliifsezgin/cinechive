@@ -1,0 +1,76 @@
+@model ListDetailViewModel
+@{
+    ViewData["Title"] = Model.List.ListName;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+    <div>
+        <h1 class="h3 mb-0">@Model.List.ListName</h1>
+        <div class="text-muted small">
+            <a asp-controller="Members" asp-action="Profile" asp-route-username="@Model.List.OwnerUsername">@@@Model.List.OwnerUsername</a>
+            · @Model.Items.Count film · @(Model.List.IsPublic ? "Herkese açık" : "Özel")
+        </div>
+        @if (!string.IsNullOrEmpty(Model.List.Description))
+        {
+            <p class="mt-2 mb-0">@Model.List.Description</p>
+        }
+    </div>
+    @if (Model.IsOwner)
+    {
+        <div class="d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.List.ListId" class="btn btn-outline-info"><i class="bi bi-pencil"></i> Düzenle</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Listelerim</a>
+        </div>
+    }
+</div>
+
+@if (Model.IsOwner)
+{
+    <form asp-action="AddItem" method="post" class="cc-card p-3 mb-3">
+        <input type="hidden" name="listId" value="@Model.List.ListId" />
+        <div class="row g-2 align-items-end">
+            <div class="col-md-9">
+                <label class="form-label small" for="filmId">Listeye film ekle</label>
+                <select id="filmId" name="filmId" class="form-select" required>
+                    <option value="">Film seçin...</option>
+                    @foreach (var f in Model.AvailableFilms)
+                    {
+                        <option value="@f.FilmId">@f.Title (@f.ReleaseYear)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-accent"><i class="bi bi-plus-lg"></i> Ekle</button>
+            </div>
+        </div>
+    </form>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty-state cc-card"><i class="bi bi-inbox"></i>Kayıt bulunamadı.</div>
+}
+else
+{
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
+        @foreach (var item in Model.Items)
+        {
+            <div class="col">
+                <a class="film-card" asp-controller="Films" asp-action="Details" asp-route-id="@item.FilmId">
+                    <partial name="_FilmPoster" model='new FilmPosterModel(item.Title, item.ReleaseYear, item.PosterUrl)' />
+                    <div class="film-title text-truncate"><span class="text-accent">@item.Position.</span> @item.Title</div>
+                    <div class="film-meta text-truncate">@item.ReleaseYear · @item.DirectorName</div>
+                </a>
+                @if (Model.IsOwner)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-danger w-100 mt-1"
+                            data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                            data-url="@Url.Action("RemoveItem", new { listId = Model.List.ListId, filmId = item.FilmId })"
+                            data-text="&quot;@item.Title&quot; filmini listeden çıkarmak istiyor musunuz?"
+                            data-button="Evet, çıkar">
+                        <i class="bi bi-x-lg"></i> Çıkar
+                    </button>
+                }
+            </div>
+        }
+    </div>
+}

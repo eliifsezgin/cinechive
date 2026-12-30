@@ -1,0 +1,75 @@
+@model FilmIndexViewModel
+@{
+    ViewData["Title"] = "Filmleri Keşfet";
+    var f = Model.Filter;
+    var sorts = new Dictionary<string, string>
+    {
+        ["popular"] = "Popülerlik (log sayısı)",
+        ["rating"] = "Ortalama puan",
+        ["title"] = "Başlık (A-Z)",
+        ["title_desc"] = "Başlık (Z-A)",
+        ["year_desc"] = "Yıl (yeni → eski)",
+        ["year"] = "Yıl (eski → yeni)"
+    };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
+    <div>
+        <h1 class="h3 mb-0"><i class="bi bi-film text-accent"></i> Filmleri Keşfet</h1>
+        <small class="text-muted">Başlık veya yönetmene göre ara, türe ve yıla göre filtrele.</small>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="cc-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small" for="q">Ara</label>
+            <input type="search" id="q" name="q" value="@f.Q" class="form-control" placeholder="Film adı veya yönetmen..." maxlength="100" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="genreId">Tür</label>
+            <select id="genreId" name="genreId" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var g in Model.Genres)
+                {
+                    <option value="@g.GenreId" selected="@(f.GenreId == g.GenreId)">@g.GenreName (@g.FilmCount)</option>
+                }
+            </select>
+        </div>
+        <div class="col-3 col-md-1">
+            <label class="form-label small" for="yearFrom">Yıl ≥</label>
+            <input type="number" id="yearFrom" name="yearFrom" value="@f.YearFrom" class="form-control" min="1888" max="2100" />
+        </div>
+        <div class="col-3 col-md-1">
+            <label class="form-label small" for="yearTo">Yıl ≤</label>
+            <input type="number" id="yearTo" name="yearTo" value="@f.YearTo" class="form-control" min="1888" max="2100" />
+        </div>
+        <div class="col-8 col-md-2">
+            <label class="form-label small" for="sort">Sırala</label>
+            <select id="sort" name="sort" class="form-select">
+                @foreach (var s in sorts)
+                {
+                    <option value="@s.Key" selected="@((f.Sort ?? "popular") == s.Key)">@s.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-4 col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-accent flex-grow-1"><i class="bi bi-search"></i> Uygula</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Filtreleri temizle"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+@if (Model.Result.Items.Count == 0)
+{
+    <div class="empty-state cc-card"><i class="bi bi-camera-reels"></i>Kayıt bulunamadı. Filtreleri değiştirmeyi deneyin.</div>
+}
+else
+{
+    <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-3">
+        @foreach (var film in Model.Result.Items)
+        {
+            <div class="col"><partial name="_FilmCard" model="film" /></div>
+        }
+    </div>
+}
+<partial name="_Pagination" model="Model.Result" />

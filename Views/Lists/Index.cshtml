@@ -1,0 +1,48 @@
+@model List<UserList>
+@{
+    ViewData["Title"] = "Listelerim";
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-collection text-accent"></i> Listelerim</h1>
+    <a class="btn btn-accent" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni liste</a>
+</div>
+@if (Model.Count == 0)
+{
+    <div class="empty-state cc-card"><i class="bi bi-collection"></i>Kayıt bulunamadı. İlk listeni oluştur!</div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var l in Model)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="cc-card p-3 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <a asp-action="Details" asp-route-id="@l.ListId" class="fw-bold fs-5">@l.ListName</a>
+                        @if (l.IsPublic)
+                        {
+                            <span class="badge text-bg-success"><i class="bi bi-globe"></i> Herkese açık</span>
+                        }
+                        else
+                        {
+                            <span class="badge text-bg-secondary"><i class="bi bi-lock"></i> Özel</span>
+                        }
+                    </div>
+                    <p class="text-muted small flex-grow-1 mt-2 mb-2">@(l.Description ?? "Açıklama yok.")</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">@l.ItemCount film · @UiFormat.Date(l.CreatedAt)</small>
+                        <div class="text-nowrap">
+                            <a class="btn btn-sm btn-outline-info" asp-action="Edit" asp-route-id="@l.ListId" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                            <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
+                                    data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                    data-url="@Url.Action("Delete", new { id = l.ListId })"
+                                    data-text="&quot;@l.ListName&quot; listesini ve içindeki @l.ItemCount film kaydını silmek istediğinize emin misiniz?">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

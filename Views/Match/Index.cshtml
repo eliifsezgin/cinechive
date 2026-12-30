@@ -1,0 +1,49 @@
+@model List<MatchListItem>
+@{
+    ViewData["Title"] = "Zevk eşleşmesi";
+    bool hasOwnLogs = ViewBag.HasOwnLogs == true;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0"><i class="bi bi-heart-pulse text-accent"></i> Zevk eşleşmesi</h1>
+</div>
+<p class="text-muted">Takip ettiğin kişilerle film zevkin ne kadar uyuşuyor? Birine tıkla; ortak izlediklerinizi, tartıştığınız filmleri ve birlikte izleyebileceklerinizi gör.</p>
+
+@if (!hasOwnLogs)
+{
+    <div class="alert alert-info"><i class="bi bi-info-circle"></i> Uyum hesaplamak için önce birkaç film loglaman gerekiyor. <a asp-controller="Diary" asp-action="Create">Film logla</a></div>
+}
+@if (Model.Count == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-people"></i>
+        Henüz kimseyi takip etmiyorsun. Takip ettiğin kişilerle uyumun burada görünecek.
+        <div class="mt-2"><a asp-controller="Social" asp-action="Feed" class="btn btn-sm btn-accent">Kişi önerilerine bak</a></div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var m in Model)
+        {
+            int pct = m.Score.Percent ?? 0;
+            string color = pct >= 70 ? "#3ddc97" : pct >= 55 ? "#4dabf7" : pct >= 40 ? "#fcc419" : "#ff6b6b";
+            <div class="col-12 col-md-6 col-xl-4">
+                <a asp-controller="Match" asp-action="With" asp-route-username="@m.Username" class="cc-card p-3 d-flex align-items-center gap-3 text-decoration-none similar-card h-100">
+                    <span class="avatar">@UiFormat.Initials(m.FullName)</span>
+                    <div class="min-w-0 flex-grow-1">
+                        <div class="fw-bold text-truncate">@m.FullName</div>
+                        <div class="small text-muted">@@@m.Username · @m.CommonCount ortak film</div>
+                        @if (m.Score.Percent.HasValue)
+                        {
+                            <div class="rank-bar mt-1"><span style="width: @pct%; background: @color"></span></div>
+                        }
+                    </div>
+                    <div class="text-end flex-shrink-0">
+                        <div class="fs-4 fw-bold" style="color: @(m.Score.Percent.HasValue ? color : "inherit")">@(m.Score.Percent.HasValue ? "%" + pct : "?")</div>
+                        <div class="small text-muted">@m.Score.Label</div>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+}

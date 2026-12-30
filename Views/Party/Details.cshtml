@@ -1,0 +1,191 @@
+@model PartyDetailsViewModel
+@{
+    var p = Model.Party;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    ViewData["Title"] = p.Title;
+    bool open = p.Status == PartyStatus.Open;
+    int joined = Model.Members.Count(m => m.Reply == PartyReply.Joined);
+    int maxVotes = Math.Max(1, Model.Films.Select(f => f.Votes).DefaultIfEmpty(1).Max());
+    int days = (p.EventDate.Date - DateTime.Today).Days;
+    string when = days < 0 ? "tarihi geçti" : days == 0 ? "bugün" : days == 1 ? "yarın" : $"{days} gün kaldı";
+    int myFilms = Model.Films.Count(f => f.AddedBy == Model.CurrentUserId);
+    bool canAdd = Model.CanTakePart && myFilms < Cinechive.Data.PartyRepository.MaxFilmsPerMember;
+}
+<div class="cc-card p-4 mb-4 party-hero">
+    <div class="d-flex flex-wrap justify-content-between gap-3">
+        <div class="min-w-0">
+            <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-arrow-left"></i> Film geceleri</a>
+            <h1 class="h3 mt-1 mb-1 text-break">@p.Title</h1>
+            <div><i class="bi bi-calendar-event"></i> @p.EventDate.ToString("d MMMM yyyy dddd, HH:mm", tr) @if (p.Status != PartyStatus.Cancelled) { <span class="badge text-bg-secondary">@when</span> }</div>
+            <div class="small text-muted mt-1">Kuran: <a asp-controller="Members" asp-action="Profile" asp-route-username="@p.HostUsername">@p.HostUsername</a></div>
+            @if (!string.IsNullOrEmpty(p.Note))
+            {
+                <p class="mt-2 mb-0 text-break">@p.Note</p>
+            }
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-start">
+            @if (Model.IsHost && open && Model.Films.Any(f => f.Votes > 0))
+            {
+                <form asp-action="Decide" asp-route-id="@p.PartyId" method="post">
+                    <button type="submit" class="btn btn-accent"><i class="bi bi-trophy"></i> Oylamayı bitir</button>
+                </form>
+            }
+            @if (Model.IsHost && p.Status != PartyStatus.Cancelled)
+            {
+                <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                        data-url="@Url.Action("Cancel", new { id = p.PartyId })" data-text="Gece iptal edilsin mi? Davetlilere haber verilecek." data-button="Evet, iptal et">İptal et</button>
+            }
+            else if (Model.IsHost)
+            {
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                        data-url="@Url.Action("Delete", new { id = p.PartyId })" data-text="Bu gece, önerileri ve oylarıyla birlikte silinsin mi?" data-button="Evet, sil">Sil</button>
+            }
+        </div>
+    </div>
+    @if (p.Status == PartyStatus.Cancelled)
+    {
+        <div class="alert alert-secondary mt-3 mb-0"><i class="bi bi-x-circle"></i> Bu gece iptal edildi.</div>
+    }
+    else if (!Model.IsHost)
+    {
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+            <span class="fw-bold">@(p.MyReply == PartyReply.Invited ? "Davetlisin! Katılıyor musun?" : p.MyReply == PartyReply.Joined ? "Katılıyorsun." : "Katılmıyorsun.")</span>
+            @if (p.MyReply != PartyReply.Joined)
+            {
+                <form asp-action="Reply" asp-route-id="@p.PartyId" method="post"><input type="hidden" name="join" value="true" /><button class="btn btn-sm btn-accent" type="submit"><i class="bi bi-check-lg"></i> Katılıyorum</button></form>
+            }
+            @if (p.MyReply != PartyReply.Declined)
+            {
+                <form asp-action="Reply" asp-route-id="@p.PartyId" method="post"><input type="hidden" name="join" value="false" /><button class="btn btn-sm btn-outline-secondary" type="submit">Katılamıyorum</button></form>
+            }
+        </div>
+    }
+</div>
+
+@if (p.Status == PartyStatus.Decided && Model.Winner != null)
+{
+    var w = Model.Winner;
+    <div class="cc-card p-4 mb-4 party-winner d-flex flex-wrap gap-4 align-items-center">
+        <div style="width: 130px"><partial name="_FilmPoster" model='new FilmPosterModel(w.Title, w.ReleaseYear, w.PosterUrl, "md")' /></div>
+        <div>
+            <div class="small text-uppercase fw-bold text-accent"><i class="bi bi-trophy-fill"></i> Kazanan film</div>
+            <h2 class="h3 mb-1">@w.Title <span class="text-muted fw-normal">@w.ReleaseYear</span></h2>
+            <div class="text-muted">@w.Votes oy · @UiFormat.Duration(w.DurationMinutes)@(p.WasTie ? " · beraberlik kurayla bozuldu" : "")</div>
+            <div class="mt-3 d-flex flex-wrap gap-2">
+                <a asp-controller="Films" asp-action="Details" asp-route-id="@w.FilmId" class="btn btn-sm btn-outline-secondary">Filme bak</a>
+                @if (p.MyReply == PartyReply.Joined && p.EventDate.Date <= DateTime.Today)
+                {
+                    <a asp-controller="Diary" asp-action="Create" asp-route-filmId="@w.FilmId" asp-route-partyId="@p.PartyId" class="btn btn-sm btn-accent"><i class="bi bi-journal-plus"></i> İzledik, günlüğe ekle</a>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-8" id="filmler">
+        <h2 class="cc-section-title"><i class="bi bi-film"></i> Önerilen filmler (@Model.Films.Count)</h2>
+        @if (canAdd)
+        {
+            <div class="cc-card p-3 mb-3 party-picker" data-party-picker data-suggest-url="@Url.Action("Suggest", "Search")">
+                <label for="partyFilmSearch" class="form-label small mb-1">Film öner <span class="text-muted">(@myFilms / @Cinechive.Data.PartyRepository.MaxFilmsPerMember)</span></label>
+                <input id="partyFilmSearch" type="search" class="form-control" placeholder="Film adı yaz…" autocomplete="off" maxlength="100" />
+                <div class="party-results" data-results aria-live="polite"></div>
+                <form asp-action="AddFilm" asp-route-id="@p.PartyId" method="post" data-form><input type="hidden" name="filmId" value="" /></form>
+            </div>
+        }
+        else if (Model.CanTakePart)
+        {
+            <p class="small text-muted">Öneri hakkını doldurdun (@myFilms film). Diğer filmlere oy verebilirsin.</p>
+        }
+        else if (open && p.MyReply != PartyReply.Joined)
+        {
+            <p class="small text-muted">Film önermek ve oy vermek için önce katılacağını bildir.</p>
+        }
+
+        @if (Model.Films.Count == 0)
+        {
+            <div class="empty-state mb-3"><i class="bi bi-film"></i>Henüz film önerilmedi.</div>
+        }
+        @foreach (var f in Model.Films)
+        {
+            <div class="cc-card p-2 mb-2 d-flex align-items-center gap-3 @(f.FilmId == p.WinnerFilmId ? "party-win-row" : "")">
+                <a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId" class="flex-shrink-0"><partial name="_FilmPoster" model='new FilmPosterModel(f.Title, f.ReleaseYear, f.PosterUrl, "sm")' /></a>
+                <div class="min-w-0 flex-grow-1">
+                    <div class="text-truncate"><a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId" class="fw-bold">@f.Title</a> <span class="small text-muted">@f.ReleaseYear · @UiFormat.Duration(f.DurationMinutes)</span></div>
+                    <div class="rank-bar my-1"><span style="width: @UiFormat.Percent(f.Votes * 100.0 / maxVotes)%"></span></div>
+                    <div class="small text-muted">
+                        <strong>@f.Votes oy</strong>@(f.Voters != null ? $" ({f.Voters})" : "")@(f.AddedByUsername != null ? $" · öneren {f.AddedByUsername}" : "")
+                    </div>
+                    @if (f.SeenBy != null)
+                    {
+                        <div class="small text-warning-emphasis"><i class="bi bi-eye"></i> İzlemiş: @f.SeenBy</div>
+                    }
+                </div>
+                @if (Model.CanTakePart)
+                {
+                    <div class="d-flex flex-column gap-1 flex-shrink-0">
+                        <form asp-action="Vote" asp-route-id="@p.PartyId" method="post">
+                            <input type="hidden" name="filmId" value="@f.FilmId" />
+                            <input type="hidden" name="vote" value="@(f.VotedByMe ? "false" : "true")" />
+                            <button type="submit" class="btn btn-sm w-100 @(f.VotedByMe ? "btn-accent" : "btn-outline-secondary")" aria-pressed="@(f.VotedByMe ? "true" : "false")"><i class="bi @(f.VotedByMe ? "bi-hand-thumbs-up-fill" : "bi-hand-thumbs-up")"></i> @(f.VotedByMe ? "Oy verdin" : "Oy ver")</button>
+                        </form>
+                        @if (Model.IsHost || f.AddedBy == Model.CurrentUserId)
+                        {
+                            <button type="button" class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                    data-url="@Url.Action("RemoveFilm", new { id = p.PartyId, filmId = f.FilmId })" data-text="@f.Title önerisi ve aldığı oylar kaldırılsın mı?" data-button="Evet, kaldır">Kaldır</button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (canAdd && Model.Suggestions.Count > 0)
+        {
+            <h2 class="cc-section-title mt-4"><i class="bi bi-magic"></i> Hiçbirinizin izlemedikleri</h2>
+            <div class="row g-3">
+                @foreach (var f in Model.Suggestions)
+                {
+                    <div class="col-4 col-md-2">
+                        <partial name="_MatchFilm" model="f" />
+                        <form asp-action="AddFilm" asp-route-id="@p.PartyId" method="post" class="mt-1">
+                            <input type="hidden" name="filmId" value="@f.FilmId" />
+                            <button type="submit" class="btn btn-sm btn-outline-secondary w-100" aria-label="@f.Title filmini öner"><i class="bi bi-plus-lg"></i> Öner</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <h2 class="cc-section-title"><i class="bi bi-people"></i> Davetliler (@joined katılıyor)</h2>
+        <div class="cc-card p-3 mb-3">
+            @foreach (var m in Model.Members)
+            {
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="avatar avatar-sm">@UiFormat.Initials(m.FullName)</span>
+                    <a asp-controller="Members" asp-action="Profile" asp-route-username="@m.Username" class="flex-grow-1 text-truncate">@m.Username</a>
+                    <span class="small text-muted text-end">
+                        @if (m.UserId == p.HostId) { <span>ev sahibi</span> }
+                        else if (m.Reply == PartyReply.Joined) { <span class="text-success">katılıyor</span> }
+                        else if (m.Reply == PartyReply.Invited) { <span>bekleniyor</span> }
+                        else { <span>katılmıyor</span> }
+                        @if (open && m.Reply == PartyReply.Joined) { <span class="d-block">@(m.VoteCount > 0 ? "oy verdi" : "oy vermedi")</span> }
+                    </span>
+                </div>
+            }
+        </div>
+        @if (Model.Candidates.Count > 0)
+        {
+            <form asp-action="Invite" asp-route-id="@p.PartyId" method="post" class="cc-card p-3">
+                <div class="small fw-bold mb-2">Başkalarını da davet et</div>
+                <partial name="_InviteList" model="new PartyFormViewModel { Candidates = Model.Candidates }" />
+                <button type="submit" class="btn btn-sm btn-accent mt-3"><i class="bi bi-send"></i> Davet et</button>
+            </form>
+        }
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/party.js" asp-append-version="true"></script>
+}

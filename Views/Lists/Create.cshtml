@@ -1,0 +1,19 @@
+@model ListFormViewModel
+@{
+    ViewData["Title"] = "Yeni Liste";
+}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="cc-card p-4">
+            <h1 class="h4 mb-3"><i class="bi bi-collection text-accent"></i> Yeni liste</h1>
+            <form asp-action="Create" method="post" novalidate>
+                <partial name="_ListForm" model="Model" />
+                <button type="submit" class="btn btn-accent"><i class="bi bi-save"></i> Oluştur</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Vazgeç</a>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

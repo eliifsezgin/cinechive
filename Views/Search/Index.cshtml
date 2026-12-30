@@ -1,0 +1,119 @@
+@model SearchViewModel
+@{
+    ViewData["Title"] = Model.Query.Length > 0 ? $"\"{Model.Query}\" araması" : "Ara";
+    var t = Model.Tokens;
+}
+<form method="get" asp-action="Index" class="mb-4" role="search">
+    <div class="input-group input-group-lg search-page-box">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="search" name="q" value="@Model.Query" class="form-control" placeholder="Film, yönetmen, tür veya üye ara…" maxlength="100" aria-label="Ara" autofocus="@(Model.Query.Length == 0)" />
+        <button type="submit" class="btn btn-accent">Ara</button>
+    </div>
+    <div class="form-text">İpucu: Türkçe karakter şart değil ("sapik" → Sapık). Birden fazla kelime yazabilirsin: <a asp-action="Index" asp-route-q="nolan 2010">nolan 2010</a>, <a asp-action="Index" asp-route-q="kore gerilim">kore gerilim</a>, <a asp-action="Index" asp-route-q="miyazaki">miyazaki</a>.</div>
+</form>
+
+@if (Model.Query.Length == 0)
+{
+    <div class="empty-state"><i class="bi bi-search"></i>Aramak istediğin şeyi yaz.<div class="small text-muted mt-1">Kısayol: herhangi bir sayfada <kbd>/</kbd> tuşuna bas.</div></div>
+}
+else if (Model.TooShort)
+{
+    <div class="empty-state"><i class="bi bi-search"></i>Aramak için en az bir harf ya da rakam yaz.</div>
+}
+else if (Model.Total == 0)
+{
+    <div class="empty-state">
+        <i class="bi bi-emoji-frown"></i>
+        "@Model.Query" için sonuç bulunamadı.
+        <div class="small text-muted mt-2">Daha kısa ya da farklı bir kelime dene; yazım hatası olabilir.</div>
+        <div class="mt-3 d-flex gap-2 justify-content-center flex-wrap">
+            <a asp-controller="Films" asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-film"></i> Tüm filmler</a>
+            <a asp-controller="Tonight" asp-action="Index" class="btn btn-sm btn-outline-secondary"><i class="bi bi-magic"></i> Ne izlesem?</a>
+            @if (User.IsAdmin())
+            {
+                <a asp-area="Admin" asp-controller="Films" asp-action="TmdbImport" asp-route-q="@Model.Query" class="btn btn-sm btn-accent"><i class="bi bi-cloud-download"></i> TMDB'den ekle</a>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <p class="text-muted small">"@Model.Query" için @Model.Total sonuç</p>
+
+    @if (Model.Genres.Count > 0)
+    {
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            @foreach (var g in Model.Genres)
+            {
+                <a asp-controller="Films" asp-action="Index" asp-route-genreId="@g.GenreId" class="genre-pill search-genre"><i class="bi bi-tag"></i> @UiFormat.Highlight(g.Name, t) <span class="opacity-75">· @g.FilmCount film</span></a>
+            }
+        </div>
+    }
+
+    @if (Model.Films.Count > 0)
+    {
+        <h2 class="cc-section-title"><i class="bi bi-film"></i> Filmler (@Model.Films.Count)</h2>
+        <div class="row g-3 mb-4">
+            @foreach (var f in Model.Films)
+            {
+                <div class="col-12 col-md-6">
+                    <a asp-controller="Films" asp-action="Details" asp-route-id="@f.FilmId" class="cc-card p-2 d-flex gap-3 align-items-center text-decoration-none similar-card h-100">
+                        <div class="search-poster flex-shrink-0">
+                            <partial name="_FilmPoster" model='new FilmPosterModel(f.Title, f.ReleaseYear, f.PosterUrl, "sm")' />
+                        </div>
+                        <div class="min-w-0">
+                            <div class="fw-bold text-truncate">@UiFormat.Highlight(f.Title, t) <span class="text-muted fw-normal">@UiFormat.Highlight(f.ReleaseYear.ToString(), t)</span></div>
+                            @if (!string.IsNullOrEmpty(f.OriginalTitle) && f.OriginalTitle != f.Title)
+                            {
+                                <div class="small text-muted text-truncate fst-italic">@UiFormat.Highlight(f.OriginalTitle, t)</div>
+                            }
+                            <div class="small text-truncate"><i class="bi bi-camera-reels"></i> @UiFormat.Highlight(f.DirectorName, t)</div>
+                            <div class="small text-muted text-truncate">
+                                @UiFormat.Highlight(f.GenreNames, t)
+                                @if (f.AvgRating.HasValue) { <span class="text-orange ms-1">★ @UiFormat.Rating(f.AvgRating)</span> }
+                                @if (f.LogCount > 0) { <span class="ms-1">· @f.LogCount log</span> }
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="row g-4">
+        @if (Model.Directors.Count > 0)
+        {
+            <div class="col-md-6">
+                <h2 class="cc-section-title"><i class="bi bi-camera-reels"></i> Yönetmenler</h2>
+                <div class="list-group">
+                    @foreach (var d in Model.Directors)
+                    {
+                        <a asp-controller="Films" asp-action="Index" asp-route-directorId="@d.DirectorId" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                            <span>@UiFormat.Highlight(d.FullName, t) @if (!string.IsNullOrEmpty(d.Country)) { <span class="small text-muted">· @d.Country</span> }</span>
+                            <span class="badge text-bg-secondary">@d.FilmCount film</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+        @if (Model.Members.Count > 0)
+        {
+            <div class="col-md-6">
+                <h2 class="cc-section-title"><i class="bi bi-people"></i> Üyeler</h2>
+                <div class="list-group">
+                    @foreach (var m in Model.Members)
+                    {
+                        <a asp-controller="Members" asp-action="Profile" asp-route-username="@m.Username" class="list-group-item list-group-item-action d-flex align-items-center gap-2">
+                            <span class="avatar avatar-sm">@UiFormat.Initials(m.FullName)</span>
+                            <span class="min-w-0 flex-grow-1">
+                                <span class="d-block text-truncate">@UiFormat.Highlight(m.FullName, t)</span>
+                                <span class="small text-muted">@@@UiFormat.Highlight(m.Username, t)</span>
+                            </span>
+                            <span class="small text-muted">@m.LogCount log</span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}

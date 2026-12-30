@@ -1,0 +1,13 @@
+@model MatchFilm
+<a asp-controller="Films" asp-action="Details" asp-route-id="@Model.FilmId" class="text-decoration-none d-block similar-card" title="@Model.Title (@Model.ReleaseYear) · @Model.GenreNames">
+    <partial name="_FilmPoster" model='new FilmPosterModel(Model.Title, Model.ReleaseYear, Model.PosterUrl, "md")' />
+    <div class="small fw-bold text-truncate mt-1">@Model.Title</div>
+    <div class="small text-muted">
+        @Model.ReleaseYear
+        @if (Model.AvgRating.HasValue) { <span class="text-orange">★ @UiFormat.Rating(Model.AvgRating)</span> }
+    </div>
+    @if (Model.InMyWatchlist != Model.InTheirWatchlist)
+    {
+        <div class="small text-info"><i class="bi bi-clock"></i> @(Model.InMyWatchlist ? "senin listende" : "onun listesinde")</div>
+    }
+</a>

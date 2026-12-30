@@ -1,0 +1,27 @@
+@model FilmListItem
+<a class="film-card" asp-controller="Films" asp-action="Details" asp-route-id="@Model.FilmId" asp-area="">
+    <partial name="_FilmPoster" model='new FilmPosterModel(Model.Title, Model.ReleaseYear, Model.PosterUrl)' />
+    <div class="film-title text-truncate" title="@Model.Title">@Model.Title</div>
+    <div class="film-meta text-truncate">@Model.ReleaseYear · @Model.DirectorName</div>
+    <div class="film-meta d-flex align-items-center gap-2">
+        @if (Model.AvgRating.HasValue)
+        {
+            <partial name="_Stars" model="Model.AvgRating" />
+            <span>@UiFormat.Rating(Model.AvgRating)</span>
+        }
+        else
+        {
+            <span>Henüz puan yok</span>
+        }
+        <span class="ms-auto" title="Log sayısı"><i class="bi bi-eye"></i> @Model.LogCount</span>
+    </div>
+    @if (!string.IsNullOrEmpty(Model.GenreNames))
+    {
+        <div class="mt-1">
+            @foreach (var g in Model.GenreNames.Split(", ", StringSplitOptions.RemoveEmptyEntries).Take(3))
+            {
+                <span class="genre-pill">@g</span>
+            }
+        </div>
+    }
+</a>

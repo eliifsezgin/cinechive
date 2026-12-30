@@ -1,0 +1,37 @@
+@model DiaryLog
+@* Akıştaki tek bir log kartı: afiş, kullanıcı, puan, inceleme özeti, beğeni/yorum sayısı *@
+<div class="cc-card p-3 mb-3 feed-card">
+    <div class="d-flex gap-3">
+        <a asp-controller="Films" asp-action="Details" asp-route-id="@Model.FilmId" class="feed-poster" title="@Model.FilmTitle">
+            <partial name="_FilmPoster" model='new FilmPosterModel(Model.FilmTitle, Model.ReleaseYear, Model.PosterUrl)' />
+        </a>
+        <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2 small">
+                <span class="avatar avatar-sm">@UiFormat.Initials(Model.Username)</span>
+                <a asp-controller="Members" asp-action="Profile" asp-route-username="@Model.Username" class="fw-bold">@Model.Username</a>
+                <span class="text-muted">@(Model.IsRewatch ? "tekrar izledi" : "izledi")</span>
+                <span class="text-muted ms-auto">@UiFormat.Date(Model.WatchedDate)</span>
+            </div>
+            <a asp-controller="Films" asp-action="Details" asp-route-id="@Model.FilmId" class="d-block fw-bold mt-1 text-truncate">
+                @Model.FilmTitle <span class="text-muted fw-normal">@Model.ReleaseYear</span>
+            </a>
+            <partial name="_Stars" model="(decimal?)Model.Rating" />
+            @if (!string.IsNullOrEmpty(Model.ReviewText))
+            {
+                @if (Model.ContainsSpoiler)
+                {
+                    <div class="small text-warning mt-1"><i class="bi bi-eye-slash"></i> Spoiler içeren inceleme — okumak için detaya git.</div>
+                }
+                else
+                {
+                    <p class="mb-0 mt-1 small feed-review">@Model.ReviewText</p>
+                }
+            }
+            <div class="d-flex gap-3 mt-2 small">
+                <a asp-controller="Social" asp-action="Log" asp-route-id="@Model.LogId" class="text-muted"><i class="bi bi-heart"></i> @Model.LikeCount</a>
+                <a asp-controller="Social" asp-action="Log" asp-route-id="@Model.LogId" asp-fragment="yorumlar" class="text-muted"><i class="bi bi-chat"></i> @Model.CommentCount</a>
+                <a asp-controller="Social" asp-action="Log" asp-route-id="@Model.LogId" class="ms-auto">Detay <i class="bi bi-arrow-right"></i></a>
+            </div>
+        </div>
+    </div>
+</div>

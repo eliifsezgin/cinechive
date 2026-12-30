@@ -1,0 +1,51 @@
+@* Ziyaretçi açılışı: kaydırdıkça ilerleyen, karanlıkta dönen film makarası (intro.css + intro.js, WebGL2).
+   WebGL2 yoksa, JS kapalıysa ya da kişi "hareketi azalt" seçtiyse Index'teki sade tanıtım görünür. *@
+@{
+    var mosaic = ViewBag.Mosaic as List<string?> ?? new();
+    var totals = ViewBag.Totals is ValueTuple<int, int, int> t ? t : (0, 0, 0);
+}
+<link rel="stylesheet" href="~/css/intro.css" asp-append-version="true" />
+<script>if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window && window.WebGL2RenderingContext) document.documentElement.classList.add('intro-on', 'intro-live');</script>
+<section class="intro" id="intro" aria-label="Cinechive tanıtımı">
+    <div class="intro-stage" data-stage>
+        <div class="intro-word" aria-hidden="true" data-text="-1,0,.5,.8" style="--hot:#b8402c;--dim:#8a2f20;--end:#642418"><span>CINE</span></div>
+        <div class="intro-word" aria-hidden="true" data-text=".98,1.2,1.75,1.92" style="--hot:#b98a44;--dim:#805a2a;--end:#5c4020"><span>24<i>kare</i></span></div>
+        <div class="intro-word" aria-hidden="true" data-text="2.16,2.4,2.85,3" style="--hot:#5c9d97;--dim:#2f716d;--end:#20524f"><span>@totals.Item1<i>film</i></span></div>
+        <div class="intro-word" aria-hidden="true" data-text="3.25,3.55,9,9" style="--hot:#b8352a;--dim:#8a231b;--end:#651812"><span>CHIVE</span></div>
+        <canvas data-gl aria-hidden="true"></canvas>
+        <div hidden>
+            @foreach (var url in mosaic.Take(10)) {<i data-src="@url"></i>}
+        </div>
+
+        <div class="intro-text" data-text="-1,0,.38,.6">
+            <h1>Işıklar söndü, makara dönüyor.</h1>
+            <p>İzlediğin her film bu şeritte saklı.</p>
+            <div class="intro-actions">
+                <a class="btn intro-btn" asp-controller="Account" asp-action="Register">Kayıt ol</a>
+                <a class="btn intro-btn ghost" asp-controller="Account" asp-action="Login">Giriş yap</a>
+            </div>
+        </div>
+        <div class="intro-text" data-text="1.05,1.25,1.7,1.88">
+            <h2>Işığı tut, kareyi gör.</h2>
+            <p>Ne zaman, kiminle, nerede izledin? Günlüğün hepsini saklar.</p>
+        </div>
+        <div class="intro-text" data-text="2.22,2.45,2.8,2.96">
+            <h2>Arşiv etrafında dönüyor.</h2>
+            <p>Ara, süz, listele. Bu akşamın filmi içeride bir yerde parlıyor.</p>
+        </div>
+        <div class="intro-text" data-text="3.4,3.65,9,9">
+            <h2>Sıradaki kare senin.</h2>
+            <p>İlk filmini ekle, şerit seninle devam etsin.</p>
+            <div class="intro-actions">
+                <a class="btn intro-btn" asp-controller="Account" asp-action="Register">Kayıt ol</a>
+                <a class="btn intro-btn ghost" asp-controller="Account" asp-action="Login">Giriş yap</a>
+            </div>
+            <a class="intro-explore" asp-controller="Films" asp-action="Index">Önce filmlere bak</a>
+        </div>
+
+        <div class="intro-hint" data-hint aria-hidden="true">Aşağı kaydır</div>
+        <button type="button" class="intro-corner intro-sound" data-sound aria-pressed="false">Sesi aç</button>
+        <button type="button" class="intro-corner intro-skip" data-skip>Geç</button>
+    </div>
+</section>
+<script src="~/js/intro.js" asp-append-version="true" defer></script>

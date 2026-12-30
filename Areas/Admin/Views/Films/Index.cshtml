@@ -1,0 +1,137 @@
+@model FilmIndexViewModel
+@inject TmdbClient Tmdb
+@{
+    ViewData["Title"] = "Filmler";
+    var f = Model.Filter;
+    var sorts = new Dictionary<string, string>
+    {
+        ["created_desc"] = "Eklenme (yeni → eski)",
+        ["title"] = "Başlık (A-Z)",
+        ["title_desc"] = "Başlık (Z-A)",
+        ["year_desc"] = "Yıl (yeni → eski)",
+        ["year"] = "Yıl (eski → yeni)",
+        ["popular"] = "Log sayısı",
+        ["rating"] = "Ortalama puan"
+    };
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <span class="text-muted">Toplam @Model.Result.TotalCount film</span>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-info" asp-action="TmdbImport"><i class="bi bi-cloud-plus"></i> TMDB'den ekle</a>
+        <a class="btn btn-accent" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni film</a>
+    </div>
+</div>
+<div class="cc-card p-3 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="fw-bold me-1"><i class="bi bi-images text-accent"></i> TMDB afişleri</span>
+        <span class="small text-muted me-auto">Kimlik: @Tmdb.AuthDescription</span>
+        <form asp-action="TmdbTest" method="post" class="d-inline" data-busy-form>
+            <button type="submit" class="btn btn-sm btn-outline-info"><i class="bi bi-plug"></i> TMDB bağlantısını test et</button>
+        </form>
+        <form asp-action="MatchTmdb" method="post" class="d-inline" data-busy-form>
+            <button type="submit" class="btn btn-sm btn-outline-info" title="Oyuncu ve fragman bilgisi için filmleri TMDB ile eşleştirir (başlık + yıl birebir)">
+                <i class="bi bi-link-45deg"></i> TMDB kimliklerini eşleştir
+            </button>
+        </form>
+        <form asp-action="FetchPosters" method="post" class="d-inline" data-busy-form>
+            <button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-cloud-download"></i> Eksik afişleri TMDB'den getir</button>
+        </form>
+        <button type="button" class="btn btn-sm btn-outline-warning"
+                data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                data-url="@Url.Action("FetchPosters", new { refreshAll = true })"
+                data-text="Dış https afişleri dışındaki TÜM filmlerin afişleri TMDB'den yeniden indirilecek; eski yerel afiş dosyaları wwwroot/posters klasöründen silinecek. İşlem 1-2 dakika sürebilir. Devam edilsin mi?"
+                data-button="Evet, tümünü yeniden getir">
+            <i class="bi bi-arrow-repeat"></i> Tümünü yeniden getir
+        </button>
+    </div>
+    <div class="small text-muted mt-2">
+        "Eksik" = afişi boş olan veya <code>/posters/...</code> yolu olup dosyası diskte bulunmayan filmler. Dış https afişlerine dokunulmaz.
+        İşlem sürerken sayfadan ayrılmayın; bitince özet sayfası açılır.
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="cc-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small" for="q">Ara</label>
+            <input type="search" id="q" name="q" value="@f.Q" class="form-control" placeholder="Başlık / yönetmen" maxlength="100" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="directorId">Yönetmen</label>
+            <select id="directorId" name="directorId" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var d in Model.Directors)
+                {
+                    <option value="@d.DirectorId" selected="@(f.DirectorId == d.DirectorId)">@d.FullName</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="genreId">Tür</label>
+            <select id="genreId" name="genreId" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var g in Model.Genres)
+                {
+                    <option value="@g.GenreId" selected="@(f.GenreId == g.GenreId)">@g.GenreName</option>
+                }
+            </select>
+        </div>
+        <div class="col-3 col-md-1">
+            <label class="form-label small" for="yearFrom">Yıl ≥</label>
+            <input type="number" id="yearFrom" name="yearFrom" value="@f.YearFrom" class="form-control" min="1888" max="2100" />
+        </div>
+        <div class="col-3 col-md-1">
+            <label class="form-label small" for="yearTo">Yıl ≤</label>
+            <input type="number" id="yearTo" name="yearTo" value="@f.YearTo" class="form-control" min="1888" max="2100" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="sort">Sırala</label>
+            <select id="sort" name="sort" class="form-select">
+                @foreach (var s in sorts)
+                {
+                    <option value="@s.Key" selected="@(f.Sort == s.Key)">@s.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-accent flex-grow-1" title="Filtrele"><i class="bi bi-funnel"></i></button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="cc-card">
+    @if (Model.Result.Items.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-film"></i>Kayıt bulunamadı.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>#</th><th style="width: 60px">Afiş</th><th>Film</th><th>Yıl</th><th>Yönetmen</th><th>Türler</th><th class="text-center">Log</th><th class="text-center">Ort.</th><th class="text-end">İşlemler</th></tr></thead>
+                <tbody>
+                    @foreach (var film in Model.Result.Items)
+                    {
+                        <tr>
+                            <td class="text-muted small">@film.FilmId</td>
+                            <td><a asp-action="Details" asp-route-id="@film.FilmId"><partial name="_FilmPoster" model='new FilmPosterModel(film.Title, film.ReleaseYear, film.PosterUrl, "sm")' /></a></td>
+                            <td><a asp-action="Details" asp-route-id="@film.FilmId" class="fw-bold">@film.Title</a>@if (!string.IsNullOrEmpty(film.OriginalTitle) && film.OriginalTitle != film.Title) { <div class="small text-muted">@film.OriginalTitle</div> }</td>
+                            <td>@film.ReleaseYear</td>
+                            <td class="small">@film.DirectorName</td>
+                            <td class="small text-muted">@film.GenreNames</td>
+                            <td class="text-center">@film.LogCount</td>
+                            <td class="text-center text-orange">@UiFormat.Rating(film.AvgRating)</td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-light" asp-action="Details" asp-route-id="@film.FilmId" title="Görüntüle"><i class="bi bi-eye"></i></a>
+                                <a class="btn btn-sm btn-outline-info" asp-action="Edit" asp-route-id="@film.FilmId" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@film.FilmId" title="Sil (onay ekranı)"><i class="bi bi-trash"></i></a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pagination" model="Model.Result" />

@@ -1,0 +1,123 @@
+@model DiaryIndexViewModel
+@{
+    ViewData["Title"] = "Günlüğüm";
+    var f = Model.Filter;
+    var sorts = new Dictionary<string, string>
+    {
+        ["date_desc"] = "Tarih (yeni → eski)",
+        ["date"] = "Tarih (eski → yeni)",
+        ["rating_desc"] = "Puan (yüksek → düşük)",
+        ["rating"] = "Puan (düşük → yüksek)",
+        ["title"] = "Film adı (A-Z)"
+    };
+}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h1 class="h3 mb-0"><i class="bi bi-journal-text text-accent"></i> Günlüğüm</h1>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Memory" asp-action="Index"><i class="bi bi-bookmark-heart"></i> Anılarım</a>
+        <a class="btn btn-accent" asp-action="Create"><i class="bi bi-plus-lg"></i> Yeni log</a>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="cc-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small" for="q">Ara</label>
+            <input type="search" id="q" name="q" value="@f.Q" class="form-control" placeholder="Film adı veya inceleme..." maxlength="100" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="minStars">En az puan</label>
+            <select id="minStars" name="minStars" class="form-select">
+                <option value="">Tümü</option>
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <option value="@i" selected="@(f.MinStars == i)">@i+ yıldız</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="year">Yıl</label>
+            <select id="year" name="year" class="form-select">
+                <option value="">Tümü</option>
+                @foreach (var y in Model.Years)
+                {
+                    <option value="@y" selected="@(f.Year == y)">@y</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-1">
+            <label class="form-label small" for="rewatch">Tür</label>
+            <select id="rewatch" name="rewatch" class="form-select">
+                <option value="">Hepsi</option>
+                <option value="true" selected="@(f.Rewatch == true)">Tekrar</option>
+                <option value="false" selected="@(f.Rewatch == false)">İlk kez</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="sort">Sırala</label>
+            <select id="sort" name="sort" class="form-select">
+                @foreach (var s in sorts)
+                {
+                    <option value="@s.Key" selected="@((f.Sort ?? "date_desc") == s.Key)">@s.Value</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-accent flex-grow-1" title="Uygula"><i class="bi bi-funnel"></i></button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="cc-card">
+    @if (Model.Result.Items.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-journal"></i>Kayıt bulunamadı.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th style="width: 60px"></th>
+                        <th>Film</th>
+                        <th>Puan</th>
+                        <th class="d-none d-md-table-cell">İnceleme</th>
+                        <th class="text-end">İşlemler</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model.Result.Items)
+                    {
+                        <tr>
+                            <td class="text-nowrap">@UiFormat.Date(log.WatchedDate)</td>
+                            <td><a asp-controller="Films" asp-action="Details" asp-route-id="@log.FilmId"><partial name="_FilmPoster" model='new FilmPosterModel(log.FilmTitle, log.ReleaseYear, log.PosterUrl, "sm")' /></a></td>
+                            <td>
+                                <a asp-controller="Films" asp-action="Details" asp-route-id="@log.FilmId" class="fw-bold">@log.FilmTitle</a>
+                                <span class="text-muted small">(@log.ReleaseYear)</span>
+                                @if (log.IsRewatch) { <i class="bi bi-arrow-repeat text-accent" title="Tekrar izleme"></i> }
+                                @if (log.ContainsSpoiler) { <span class="badge text-bg-warning">spoiler</span> }
+                            </td>
+                            <td class="text-nowrap"><partial name="_Stars" model="(decimal?)log.Rating" /> <small>@UiFormat.Rating(log.Rating)</small></td>
+                            <td class="d-none d-md-table-cell small text-muted" style="max-width: 320px">
+                                <span class="d-inline-block text-truncate" style="max-width: 300px">@(log.ReviewText ?? "—")</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-info" asp-action="Edit" asp-route-id="@log.LogId" title="Düzenle"><i class="bi bi-pencil"></i></a>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Sil"
+                                        data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                        data-url="@Url.Action("Delete", new { id = log.LogId })"
+                                        data-text="&quot;@log.FilmTitle&quot; (@UiFormat.Date(log.WatchedDate)) logunu silmek istediğinize emin misiniz?">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pagination" model="Model.Result" />

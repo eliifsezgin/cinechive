@@ -1,0 +1,46 @@
+@model List<ChatRoom>
+@{
+    ViewData["Title"] = "Film sohbetleri";
+    var active = Model.Where(r => r.MessageCount > 0).ToList();
+    var quiet = Model.Where(r => r.MessageCount == 0).Take(12).ToList();
+}
+<h1 class="h3 mb-2"><i class="bi bi-chat-dots text-accent"></i> Film sohbetleri</h1>
+<p class="text-muted">Her filmin sohbetine yalnızca o filmi günlüğüne ekleyenler girebilir. Yani burada spoiler vermekten çekinmene gerek yok.</p>
+@if (Model.Count == 0)
+{
+    <div class="empty-state"><i class="bi bi-lock"></i>Henüz film loglamadın. İlk filmini ekleyince sohbeti açılır.<div class="mt-2"><a asp-controller="Diary" asp-action="Create" class="btn btn-sm btn-accent">Film logla</a></div></div>
+}
+@if (active.Count > 0)
+{
+    <h2 class="cc-section-title">Konuşulanlar</h2>
+    <div class="row g-3 mb-4">
+        @foreach (var r in active)
+        {
+            <div class="col-md-6">
+                <a asp-action="Film" asp-route-id="@r.FilmId" asp-fragment="yaz" class="cc-card p-2 d-flex align-items-center gap-3 text-decoration-none similar-card h-100">
+                    <span class="flex-shrink-0 d-block"><partial name="_FilmPoster" model='new FilmPosterModel(r.Title, r.ReleaseYear, r.PosterUrl, "sm")' /></span>
+                    <span class="min-w-0">
+                        <span class="d-block fw-bold text-truncate">@r.Title <span class="text-muted fw-normal">@r.ReleaseYear</span></span>
+                        <span class="d-block small text-muted">@r.MessageCount mesaj · @r.PeopleCount kişi</span>
+                        <span class="d-block small text-muted">Son mesaj: @UiFormat.TimeAgo(r.LastAt!.Value)</span>
+                    </span>
+                </a>
+            </div>
+        }
+    </div>
+}
+@if (quiet.Count > 0)
+{
+    <h2 class="cc-section-title">İzlediklerin arasında ilk mesajı bekleyenler</h2>
+    <div class="row g-3">
+        @foreach (var r in quiet)
+        {
+            <div class="col-4 col-md-2">
+                <a asp-action="Film" asp-route-id="@r.FilmId" class="text-decoration-none d-block similar-card">
+                    <partial name="_FilmPoster" model='new FilmPosterModel(r.Title, r.ReleaseYear, r.PosterUrl, "md")' />
+                    <span class="d-block small fw-bold text-truncate mt-1">@r.Title</span>
+                </a>
+            </div>
+        }
+    </div>
+}

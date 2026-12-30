@@ -1,0 +1,11 @@
+@model int
+@{
+    string label = Model > 0 ? $"Bildirimler ({Model} yeni)" : "Bildirimler";
+}
+<a class="notif-bell" asp-area="" asp-controller="Notifications" asp-action="Index" title="@label" aria-label="@label">
+    <i class="bi @(Model > 0 ? "bi-bell-fill" : "bi-bell")"></i>
+    @if (Model > 0)
+    {
+        <span class="notif-count">@(Model > 99 ? "99+" : Model.ToString())</span>
+    }
+</a>

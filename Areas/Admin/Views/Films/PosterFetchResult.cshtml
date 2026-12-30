@@ -1,0 +1,81 @@
+@model PosterFetchSummary
+@{
+    ViewData["Title"] = "TMDB Afiş Özeti";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0"><i class="bi bi-images text-accent"></i> TMDB afiş işlemi özeti
+        <span class="badge text-bg-secondary ms-1">@(Model.RefreshAll ? "Tümünü yeniden getir" : "Eksik afişler")</span>
+    </h2>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left"></i> Film listesine dön</a>
+</div>
+
+@if (Model.AbortReason != null)
+{
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> <strong>İşlem durduruldu:</strong> @Model.AbortReason</div>
+}
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+    <div class="col"><div class="stat-tile"><div class="stat-value">@Model.TotalFilms</div><div class="stat-label">Toplam film</div></div></div>
+    <div class="col"><div class="stat-tile blue"><div class="stat-value">@Model.Processed</div><div class="stat-label">İşlenen</div></div></div>
+    <div class="col"><div class="stat-tile green"><div class="stat-value">@Model.Downloaded</div><div class="stat-label">İndirilen afiş</div></div></div>
+    <div class="col"><div class="stat-tile red"><div class="stat-value">@Model.Failures.Count</div><div class="stat-label">Bulunamayan</div></div></div>
+    <div class="col"><div class="stat-tile amber"><div class="stat-value">@(Model.SkippedExisting + Model.SkippedExternal)</div><div class="stat-label">Dokunulmayan</div></div></div>
+</div>
+<p class="small text-muted">
+    Dokunulmayan: @Model.SkippedExisting film dosyası diskte duran yerel afişe sahip@(Model.RefreshAll ? "" : " (yenilemek için \"Tümünü yeniden getir\")"),
+    @Model.SkippedExternal film dış https afişine sahip. Süre: @Model.Duration.TotalSeconds.ToString("0") sn.
+</p>
+
+<div class="cc-card mb-4">
+    <div class="card-header p-3"><i class="bi bi-x-circle text-danger"></i> Bulunamayan / işlenemeyen filmler (@Model.Failures.Count)</div>
+    @if (Model.Failures.Count == 0)
+    {
+        <div class="empty-state py-3">Kayıt yok.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Film</th><th>Yıl</th><th>Neden</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var f in Model.Failures)
+                    {
+                        <tr>
+                            <td>@f.Title</td>
+                            <td>@f.Year</td>
+                            <td class="small">@f.Reason</td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-info" asp-action="Edit" asp-route-id="@f.FilmId" title="Elle afiş ekle"><i class="bi bi-pencil"></i></a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="cc-card">
+    <div class="card-header p-3"><i class="bi bi-check-circle text-accent"></i> İndirilen afişler (@Model.Downloaded)</div>
+    @if (Model.Successes.Count == 0)
+    {
+        <div class="empty-state py-3">Kayıt yok.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th style="width: 60px"></th><th>Film</th><th>Yıl</th><th>TMDB eşleşmesi</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model.Successes)
+                    {
+                        <tr>
+                            <td><a asp-action="Details" asp-route-id="@s.FilmId"><partial name="_FilmPoster" model='new FilmPosterModel(s.Title, s.Year, s.PosterUrl, "sm")' /></a></td>
+                            <td><a asp-action="Details" asp-route-id="@s.FilmId">@s.Title</a></td>
+                            <td>@s.Year</td>
+                            <td class="small text-muted">@s.TmdbTitle</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

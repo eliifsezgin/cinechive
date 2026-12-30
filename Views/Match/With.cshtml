@@ -1,0 +1,179 @@
+@model MatchViewModel
+@{
+    var o = Model.Other;
+    var s = Model.Score;
+    ViewData["Title"] = $"{o.Username} ile zevk uyumu";
+    int pct = s.Percent ?? 0;
+    // Halka grafik: çevre = 2πr (r = 52)
+    double circumference = 2 * Math.PI * 52;
+    string dash = (circumference * pct / 100.0).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    string gap = circumference.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    string ringColor = pct >= 70 ? "#3ddc97" : pct >= 55 ? "#4dabf7" : pct >= 40 ? "#fcc419" : "#ff6b6b";
+}
+<div class="cc-card p-4 mb-4 match-hero">
+    <div class="row g-4 align-items-center">
+        <div class="col-md-auto text-center">
+            <div class="match-pair">
+                <span class="avatar avatar-lg">@UiFormat.Initials(Model.MyUsername)</span>
+                <i class="bi bi-heart-pulse match-heart"></i>
+                <a asp-controller="Members" asp-action="Profile" asp-route-username="@o.Username" class="text-decoration-none"><span class="avatar avatar-lg">@UiFormat.Initials(o.FullName)</span></a>
+            </div>
+            <div class="small text-muted mt-2">sen &amp; <a asp-controller="Members" asp-action="Profile" asp-route-username="@o.Username">@o.Username</a></div>
+        </div>
+        <div class="col-md-auto text-center">
+            @if (s.Percent.HasValue)
+            {
+                <svg class="match-ring" viewBox="0 0 120 120" role="img" aria-label="Zevk uyumu yüzde @pct">
+                    <circle cx="60" cy="60" r="52" class="track" />
+                    <circle cx="60" cy="60" r="52" class="fill" style="stroke: @ringColor; stroke-dasharray: @dash @gap" />
+                    <text x="60" y="58" text-anchor="middle" class="pct">%@pct</text>
+                    <text x="60" y="78" text-anchor="middle" class="lbl">uyum</text>
+                </svg>
+            }
+            else
+            {
+                <div class="match-ring-empty"><i class="bi bi-question-lg"></i></div>
+            }
+        </div>
+        <div class="col-md">
+            <h1 class="h3 mb-1">@s.Label</h1>
+            @if (!s.Percent.HasValue)
+            {
+                <p class="text-muted mb-0">Uyum hesaplamak için ikinizin de en az birkaç film loglamış olması gerekiyor.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled small mb-2 match-breakdown">
+                    @if (s.RatingAgreement.HasValue)
+                    {
+                        <li><i class="bi bi-star-half"></i> Puan uyumu <strong>%@s.RatingAgreement</strong> <span class="text-muted">(@s.CommonRatedCount ortak film)</span></li>
+                    }
+                    @if (s.GenreSimilarity.HasValue)
+                    {
+                        <li><i class="bi bi-tags"></i> Tür zevki benzerliği <strong>%@s.GenreSimilarity</strong></li>
+                    }
+                </ul>
+                @if (Model.SharedGenres.Count > 0)
+                {
+                    <div class="small">İkinizin de sevdiği türler:
+                        @foreach (var g in Model.SharedGenres)
+                        {
+                            <span class="genre-pill">@g</span>
+                        }
+                    </div>
+                }
+            }
+            @if (!Model.IsFollowing)
+            {
+                <form asp-controller="Social" asp-action="Follow" method="post" class="mt-2">
+                    <input type="hidden" name="username" value="@o.Username" />
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path)" />
+                    <button type="submit" class="btn btn-sm btn-accent"><i class="bi bi-person-plus"></i> @o.Username kişisini takip et</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+@if (Model.BiggestAgreement != null || Model.BiggestDisagreement != null)
+{
+    <div class="row g-3 mb-4">
+        @if (Model.BiggestAgreement != null)
+        {
+            var a = Model.BiggestAgreement;
+            <div class="col-md-6">
+                <div class="cc-card p-3 h-100 d-flex gap-3 align-items-center">
+                    <i class="bi bi-hand-thumbs-up fs-2 text-success"></i>
+                    <div class="min-w-0">
+                        <div class="small text-muted">En çok anlaştığınız film</div>
+                        <a asp-controller="Films" asp-action="Details" asp-route-id="@a.FilmId" class="fw-bold">@a.Title</a>
+                        <div class="small">Sen ★ @UiFormat.Rating(a.MyRating) · @o.Username ★ @UiFormat.Rating(a.TheirRating)</div>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (Model.BiggestDisagreement != null)
+        {
+            var d = Model.BiggestDisagreement;
+            <div class="col-md-6">
+                <div class="cc-card p-3 h-100 d-flex gap-3 align-items-center">
+                    <i class="bi bi-lightning fs-2 text-warning"></i>
+                    <div class="min-w-0">
+                        <div class="small text-muted">Tartışmalı film</div>
+                        <a asp-controller="Films" asp-action="Details" asp-route-id="@d.FilmId" class="fw-bold">@d.Title</a>
+                        <div class="small">Sen ★ @UiFormat.Rating(d.MyRating) · @o.Username ★ @UiFormat.Rating(d.TheirRating)</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="cc-section-title"><i class="bi bi-people"></i> Birlikte ne izleyelim?</h2>
+    <a asp-controller="Party" asp-action="Create" asp-route-invite="@o.Username" class="btn btn-sm btn-accent mb-2"><i class="bi bi-camera-reels"></i> Birlikte film gecesi kur</a>
+</div>
+@if (Model.SharedWatchlist.Count > 0)
+{
+    <div class="small text-muted mb-2"><i class="bi bi-clock-history"></i> İkinizin de izleneceklerinde var:</div>
+    <div class="row g-3 mb-3">
+        @foreach (var f in Model.SharedWatchlist)
+        {
+            <div class="col-4 col-md-2">
+                <partial name="_MatchFilm" model="f" />
+            </div>
+        }
+    </div>
+}
+@if (Model.Suggestions.Count > 0)
+{
+    <div class="small text-muted mb-2"><i class="bi bi-magic"></i> İkinizin de henüz izlemediği, zevkinize uygun filmler:</div>
+    <div class="row g-3 mb-4">
+        @foreach (var f in Model.Suggestions)
+        {
+            <div class="col-4 col-md-2">
+                <partial name="_MatchFilm" model="f" />
+            </div>
+        }
+    </div>
+}
+@if (Model.SharedWatchlist.Count == 0 && Model.Suggestions.Count == 0)
+{
+    <div class="empty-state mb-4"><i class="bi bi-film"></i>İkinizin de izlemediği film kalmamış!</div>
+}
+
+@if (Model.CommonFilms.Count > 0)
+{
+    <h2 class="cc-section-title"><i class="bi bi-intersect"></i> İkinizin de izledikleri (@Model.CommonFilms.Count)</h2>
+    <div class="cc-card">
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 match-table">
+                <thead><tr><th>Film</th><th class="text-center">Sen</th><th class="text-center">@o.Username</th><th class="text-center">Fark</th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model.CommonFilms)
+                    {
+                        <tr>
+                            <td><a asp-controller="Films" asp-action="Details" asp-route-id="@c.FilmId">@c.Title</a> <span class="text-muted small">@c.ReleaseYear</span></td>
+                            <td class="text-center text-orange">★ @UiFormat.Rating(c.MyRating)</td>
+                            <td class="text-center text-orange">★ @UiFormat.Rating(c.TheirRating)</td>
+                            <td class="text-center">
+                                @if (c.Diff == 0)
+                                {
+                                    <span class="badge text-bg-success">aynı</span>
+                                }
+                                else
+                                {
+                                    <span class="badge @(c.Diff >= 1.5m ? "text-bg-warning" : "text-bg-secondary")">@UiFormat.Rating(c.Diff)</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+<p class="small text-muted mt-3 mb-0">
+    Uyum nasıl hesaplanır? Ortak filmlerde verdiğiniz puanların yakınlığı ile izlediğiniz türlerin dağılımı birleştirilir;
+    ortak film sayısı arttıkça puan uyumunun ağırlığı artar.
+</p>

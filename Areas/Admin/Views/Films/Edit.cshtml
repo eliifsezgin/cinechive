@@ -1,0 +1,19 @@
+@model FilmFormViewModel
+@{
+    ViewData["Title"] = "Film Düzenle";
+}
+<div class="cc-card p-4">
+    <h2 class="h5 mb-3"><i class="bi bi-pencil-square text-accent"></i> "@Model.Title" filmini düzenle</h2>
+    <form asp-action="Edit" asp-route-id="@Model.FilmId" method="post" enctype="multipart/form-data" novalidate>
+        <input type="hidden" asp-for="FilmId" />
+        <partial name="_FilmForm" model="Model" />
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-accent"><i class="bi bi-save"></i> Güncelle</button>
+            <a asp-action="Details" asp-route-id="@Model.FilmId" class="btn btn-outline-secondary">Vazgeç</a>
+            <a asp-action="Delete" asp-route-id="@Model.FilmId" class="btn btn-outline-danger ms-auto"><i class="bi bi-trash"></i> Sil</a>
+        </div>
+    </form>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

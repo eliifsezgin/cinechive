@@ -1,0 +1,56 @@
+@model FeedViewModel
+@{
+    ViewData["Title"] = "Akış";
+}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <h1 class="h3 mb-3"><i class="bi bi-people"></i> Akış</h1>
+        @if (Model.FollowingCount == 0)
+        {
+            <div class="cc-card empty-state">
+                <i class="bi bi-person-plus"></i>
+                Henüz kimseyi takip etmiyorsun. Sağdaki önerilerden ya da bir profil sayfasından birini takip et;
+                izledikleri filmler burada görünsün.
+            </div>
+        }
+        else if (Model.Feed.Items.Count == 0)
+        {
+            <div class="cc-card empty-state"><i class="bi bi-film"></i>Takip ettiklerin henüz log eklememiş.</div>
+        }
+        else
+        {
+            @foreach (var log in Model.Feed.Items)
+            {
+                <partial name="_LogCard" model="log" />
+            }
+            <partial name="_Pagination" model="Model.Feed" />
+        }
+    </div>
+    <div class="col-lg-4">
+        <h2 class="cc-section-title">Takip edebileceğin kişiler</h2>
+        @if (Model.Suggestions.Count == 0)
+        {
+            <div class="empty-state small">Önerilecek kimse kalmadı.</div>
+        }
+        else
+        {
+            <div class="cc-card p-2">
+                @foreach (var s in Model.Suggestions)
+                {
+                    <div class="d-flex align-items-center gap-2 p-2">
+                        <span class="avatar">@UiFormat.Initials(s.FullName)</span>
+                        <div class="flex-grow-1 min-w-0">
+                            <a asp-controller="Members" asp-action="Profile" asp-route-username="@s.Username" class="fw-bold d-block text-truncate">@s.FullName</a>
+                            <small class="text-muted">@@@s.Username · @s.LogCount log</small>
+                        </div>
+                        <form asp-controller="Social" asp-action="Follow" method="post">
+                            <input type="hidden" name="username" value="@s.Username" />
+                            <input type="hidden" name="returnUrl" value="@Url.Action("Feed")" />
+                            <button type="submit" class="btn btn-sm btn-outline-light"><i class="bi bi-person-plus"></i> Takip et</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>

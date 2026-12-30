@@ -1,0 +1,63 @@
+@model AdminFilmDetailViewModel
+@{
+    var film = Model.Film;
+    ViewData["Title"] = film.Title;
+}
+<div class="row g-4">
+    <div class="col-md-3">
+        <partial name="_FilmPoster" model='new FilmPosterModel(film.Title, film.ReleaseYear, film.PosterUrl, "lg")' />
+        <div class="d-grid gap-2 mt-3">
+            <a class="btn btn-accent" asp-action="Edit" asp-route-id="@film.FilmId"><i class="bi bi-pencil"></i> Düzenle</a>
+            <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@film.FilmId"><i class="bi bi-trash"></i> Sil</a>
+            <a class="btn btn-outline-light" asp-area="" asp-controller="Films" asp-action="Details" asp-route-id="@film.FilmId" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Sitede gör</a>
+            <a class="btn btn-outline-secondary" asp-action="Index">Listeye dön</a>
+        </div>
+    </div>
+    <div class="col-md-9">
+        <h2 class="h3 mb-0">@film.Title <span class="text-muted fs-5">@film.ReleaseYear</span></h2>
+        @if (!string.IsNullOrEmpty(film.OriginalTitle)) { <div class="text-muted fst-italic">@film.OriginalTitle</div> }
+        <dl class="row mt-3">
+            <dt class="col-sm-3">Film No</dt><dd class="col-sm-9">@film.FilmId</dd>
+            <dt class="col-sm-3">Yönetmen</dt><dd class="col-sm-9">@film.DirectorName</dd>
+            <dt class="col-sm-3">Süre</dt><dd class="col-sm-9">@film.DurationMinutes dk (@UiFormat.Duration(film.DurationMinutes))</dd>
+            <dt class="col-sm-3">Türler</dt><dd class="col-sm-9">@foreach (var g in film.Genres) { <span class="genre-pill">@g.GenreName</span> }</dd>
+            <dt class="col-sm-3">Özet</dt><dd class="col-sm-9">@(film.Synopsis ?? "—")</dd>
+            <dt class="col-sm-3">Afiş</dt><dd class="col-sm-9 text-break">@(film.PosterUrl ?? "Yok (CSS afiş kutusu kullanılıyor)")</dd>
+            <dt class="col-sm-3">Eklenme</dt><dd class="col-sm-9">@UiFormat.DateTimeShort(film.CreatedAt)</dd>
+        </dl>
+        <div class="cc-section-title">İlişkili veriler</div>
+        <div class="row row-cols-2 row-cols-md-5 g-3 mb-3">
+            <div class="col"><div class="stat-tile"><div class="stat-value">@Model.Related.LogCount</div><div class="stat-label">Log</div></div></div>
+            <div class="col"><div class="stat-tile amber"><div class="stat-value">@UiFormat.Rating(Model.AvgRating)</div><div class="stat-label">Ort. puan</div></div></div>
+            <div class="col"><div class="stat-tile blue"><div class="stat-value">@Model.Related.WatchlistCount</div><div class="stat-label">Watchlist</div></div></div>
+            <div class="col"><div class="stat-tile red"><div class="stat-value">@Model.Related.LikeCount</div><div class="stat-label">Beğeni</div></div></div>
+            <div class="col"><div class="stat-tile green"><div class="stat-value">@Model.Related.ListItemCount</div><div class="stat-label">Listede</div></div></div>
+        </div>
+        <div class="cc-card">
+            <div class="card-header p-3">Son loglar</div>
+            @if (Model.RecentLogs.Count == 0)
+            {
+                <div class="empty-state">Kayıt bulunamadı.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Kullanıcı</th><th>Tarih</th><th>Puan</th><th>İnceleme</th></tr></thead>
+                        <tbody>
+                            @foreach (var l in Model.RecentLogs)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Users" asp-action="Details" asp-route-id="@l.UserId">@l.Username</a></td>
+                                    <td class="small">@UiFormat.Date(l.WatchedDate)</td>
+                                    <td class="text-orange">@UiFormat.Rating(l.Rating)</td>
+                                    <td class="small text-muted"><span class="d-inline-block text-truncate" style="max-width: 320px">@(l.ReviewText ?? "—")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

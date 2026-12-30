@@ -1,0 +1,81 @@
+@model ReviewIndexViewModel
+@{
+    ViewData["Title"] = "İnceleme Moderasyonu";
+    var f = Model.Filter;
+}
+<form method="get" asp-action="Index" class="cc-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small" for="q">Ara</label>
+            <input type="search" id="q" name="q" value="@f.Q" class="form-control" placeholder="İnceleme metni, kullanıcı veya film..." maxlength="100" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="spoiler">Spoiler</label>
+            <select id="spoiler" name="spoiler" class="form-select">
+                <option value="">Tümü</option>
+                <option value="true" selected="@(f.Spoiler == true)">Spoiler içeren</option>
+                <option value="false" selected="@(f.Spoiler == false)">Spoiler içermeyen</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small" for="stars">Puan</label>
+            <select id="stars" name="stars" class="form-select">
+                <option value="">Tümü</option>
+                @for (int i = 0; i <= 5; i++)
+                {
+                    <option value="@i" selected="@(f.Stars == i)">@(i == 0 ? "½" : i + (i < 5 ? " – " + i + "½" : "")) yıldız</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-1">
+            <button type="submit" class="btn btn-accent flex-grow-1"><i class="bi bi-funnel"></i> Filtrele</button>
+            <a asp-action="Index" class="btn btn-outline-secondary" title="Temizle"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="cc-card">
+    @if (Model.Result.Items.Count == 0)
+    {
+        <div class="empty-state"><i class="bi bi-chat-square-text"></i>Kayıt bulunamadı.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Kullanıcı</th><th>Film</th><th>Puan</th><th>İnceleme</th><th>Tarih</th><th class="text-end">İşlemler</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Result.Items)
+                    {
+                        <tr>
+                            <td><a asp-controller="Users" asp-action="Details" asp-route-id="@r.UserId">@r.Username</a></td>
+                            <td><a asp-controller="Films" asp-action="Details" asp-route-id="@r.FilmId">@r.FilmTitle</a></td>
+                            <td class="text-orange">@UiFormat.Rating(r.Rating)</td>
+                            <td class="small" style="max-width: 380px">
+                                @if (r.ContainsSpoiler) { <span class="badge text-bg-warning">spoiler</span> }
+                                <span style="white-space: pre-line">@r.ReviewText</span>
+                            </td>
+                            <td class="small text-nowrap">@UiFormat.DateTimeShort(r.CreatedAt)</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-sm btn-outline-warning" title="Metni kaldır"
+                                        data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                        data-url="@Url.Action("RemoveText", new { id = r.LogId })"
+                                        data-text="@r.Username kullanıcısının &quot;@r.FilmTitle&quot; incelemesinin METNİ kaldırılacak (log ve puan korunur). Onaylıyor musunuz?"
+                                        data-button="Metni kaldır">
+                                    <i class="bi bi-eraser"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Logu sil"
+                                        data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                        data-url="@Url.Action("Delete", new { id = r.LogId })"
+                                        data-text="@r.Username kullanıcısının &quot;@r.FilmTitle&quot; logu tamamen silinecek. Onaylıyor musunuz?">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+<partial name="_Pagination" model="Model.Result" />
